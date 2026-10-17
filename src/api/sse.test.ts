@@ -280,6 +280,8 @@ describe('streamChat', () => {
 
   it.each([
     ['policies가 배열이 아님', 'event: policies\ndata: {"id":"P1"}\n\n'],
+    ['policies 원소가 null', 'event: policies\ndata: [null]\n\n'],
+    ['policies 원소의 마감일이 문자열이 아님', 'event: policies\ndata: [{"id":"P1","title":"t","category":"JOB","region":"SEOUL","applyStart":null,"applyEnd":20261020}]\n\n'],
     ['done이 null', 'event: done\ndata: null\n\n'],
     ['done에 messageId 없음', 'event: done\ndata: {}\n\n'],
     ['error 형식이 아님', 'event: error\ndata: "실패"\n\n'],

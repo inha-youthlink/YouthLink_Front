@@ -106,7 +106,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-const isPolicyList = (value: unknown): value is PolicySummary[] => Array.isArray(value)
+const isNullableString = (value: unknown): boolean => value === null || typeof value === 'string'
+
+// 원소 형태가 어긋나면 카드 렌더링 중 TypeError로 채팅 화면 전체가 깨지므로 필드 타입까지 확인한다
+const isPolicySummary = (value: unknown): value is PolicySummary =>
+  isRecord(value) &&
+  typeof value.id === 'string' &&
+  typeof value.title === 'string' &&
+  typeof value.category === 'string' &&
+  typeof value.region === 'string' &&
+  isNullableString(value.applyStart) &&
+  isNullableString(value.applyEnd)
+
+const isPolicyList = (value: unknown): value is PolicySummary[] =>
+  Array.isArray(value) && value.every(isPolicySummary)
 
 const isDone = (value: unknown): value is { messageId: string } =>
   isRecord(value) && typeof value.messageId === 'string'
