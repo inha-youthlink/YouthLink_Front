@@ -26,7 +26,7 @@
 - [x] `sse.ts` (`parseSSE`, `streamChat`) + 테스트 22케이스 (node 환경)
 - [x] `types.ts`, `endpoints/*.ts`
 - [x] MSW 핸들러(기능 키별) + `VITE_MOCK_FEATURES` 동적 로딩 + 통합 테스트(`src/mocks/handlers.test.ts`)
-- [ ] 브라우저에서 mock SSE 스트리밍 육안 확인 (Step 4 UI가 생기면 함께)
+- [x] 브라우저에서 mock SSE 스트리밍 육안 확인 (Step 4에서 Playwright로 확인: 답변 길이 22→142자가 50ms 간격으로 늘어남)
 
 ## Step 3 — 앱 셸 + 세션
 - [x] Router, QueryClient(4xx 재시도 안 함), Zustand UI 스토어(드로어·새 채팅 모달)
@@ -38,9 +38,12 @@
 - [ ] 정책 검색 버튼 연결(Step 5), 사이드바 스크랩 섹션(Step 6) — 지금은 검색 버튼 비활성
 
 ## Step 4 — 챗봇 대화
-- [ ] `useChatStream` (캐시 경합 방지, 재시도, abort) + 테스트
-- [ ] `MessageList`, `ChatInput`, `PolicyCard`, `QuickActions`
-- [ ] `dday.ts` + 테스트
+- [x] `useChatStream` (캐시 경합 방지, 재시도, abort) + 테스트
+- [x] `MessageList`, `ChatInput`, `PolicyCard`, `QuickActions` + 채팅 화면 통합 테스트
+- [x] `dday.ts` + 테스트
+- [x] 커버리지 대상 6개 파일이 모두 리포트에 나오고 80% 이상(json으로 확인)
+- [x] 브라우저 확인(Playwright): 스트리밍 점진 렌더링, 스트리밍 중 대화 요약, 360 / 768 / 1440 가로 스크롤 없음
+- [ ] 신청 가이드 PDF 버튼(Step 6), 정책 카드 상세보기(Step 5)·스크랩 토글(Step 6)
 
 ## Step 5 — 정책 검색·상세
 - [ ] `PolicySearchModal`, `PolicyDetail`

@@ -84,6 +84,27 @@
   - 드로어를 연 채 md 이상으로 넓히면 드로어가 남는다.
 - **백엔드 확인 요청**: `GET /sessions`가 X-Client-Id마다 다르므로 `Cache-Control: no-store` 또는 `Vary: X-Client-Id`를 보내야 한다(초기화 전 목록이 캐시로 다시 보이지 않게).
 
+## 2026-10-18 — Step 4 챗봇 대화
+- **이력을 받기 전에는 보내지 않는다**(`send`가 메시지 쿼리 status가 `success`인지 확인). 보내기 직전의 `cancelQueries`가 첫 조회를 취소하면 data가 undefined로 돌아가고, 낙관적 추가가 `[질문]`만 남긴다. 이력이 사라지고 `staleTime: Infinity`라 다시 받지도 않는다. 이력 조회가 실패한 상태도 같은 이유로 막는다.
+- **done이면 invalidate하지 않고 받은 답변을 그대로 붙인다**: 서버 저장이 늦으면 다시 조회한 이력에 답변이 빠질 수 있다. 중단·언마운트일 때만 invalidate한다(서버는 사용자 메시지만 저장, 계약 §5.3).
+- **재시도는 `lastRequestRef`의 같은 요청(clientMessageId·본문)을 다시 보낸다**: 사용자 말풍선은 다시 붙이지 않는다. 완료된 답변을 재전송받아도 `appendMessage`가 id로 중복을 막는다.
+- **토큰은 rAF로 묶어 렌더링한다**: ref에 모으고 프레임마다 한 번 setState. 이전 답변 `AssistantMessage`는 memo해서 프레임마다 마크다운을 다시 파싱하지 않는다.
+- **답변 하나는 `MAX_DRAFT_CHARS`(20만 자)까지**: 넘으면 `STREAM_TOO_LARGE` 오류. 이벤트 하나 상한(1MB)은 sse.ts.
+- **`policies` 이벤트는 원소 필드 타입까지 검사한다**: 원소가 null이거나 applyEnd가 숫자면 카드 렌더링 중 TypeError로 채팅 화면이 깨진다. 모르는 region·category 코드는 코드 그대로 표시한다.
+- **마크다운**: raw HTML은 렌더링하지 않고(rehype-raw 금지) **이미지도 막는다**(`disallowedElements={['img']}`). 이미지 URL은 클릭 없이 요청되어 대화·프로필 유출 통로가 된다. 링크는 새 탭 + `noopener noreferrer`.
+- **입력창**: 답변을 받는 동안에도 textarea는 열어 두고 전송만 막는다(다음 질문을 적어 둘 수 있게). Enter 전송, Shift+Enter 줄바꿈. 한글 조합 중 Enter는 `isComposing`과 `keyCode === 229`(Safari)로 걸러 낸다. 보내기를 더블클릭하면 두 번째 클릭이 같은 자리의 중단 버튼에 맞으므로 `event.detail > 1` 클릭은 무시한다(브라우저마다 detail 집계가 달라 완벽하지 않음).
+- **접근성**: `role="log"`는 처음부터 렌더링하고(내용과 동시에 생기면 첫 메시지가 안 읽힘) 받는 동안 `aria-busy`를 log에 둔다.
+- **QuickActions는 mutation**: 누를 때마다 최신으로 다시 받는다. 대화 요약은 메시지가 없으면 비활성. 네트워크 오류의 영문 메시지는 한국어 기본 문구로 바꾼다. 신청 가이드 PDF는 Step 6.
+- **D-day는 KST 기준 날짜 차이**: 7일 이하 강조, 지나면 '마감', 마감일 없으면 '상시'.
+- **테스트에서 오래 붙잡힌 MSW 응답을 피한다**: MSW 3의 node 가로채기에서 수백 ms 지연된 응답(summary mock 600ms, `setTimeout` 지연 핸들러)이 실제 네트워크 오류로 끝나는 경우가 있었다. 브라우저에서는 재현되지 않는다. 해당 테스트는 바로 응답하는 핸들러나 직접 풀어 주는 Promise 게이트로 바꿨다. 근본 원인(MSW 문제인지, 이전 테스트의 끝나지 않은 스트림 때문인지)은 확인하지 못했다.
+- **리뷰(보안·아키텍트·코드 모두 REQUEST CHANGES → 반영) 중 미반영**
+  - 실패한 질문을 두고 새 질문을 보내면 실패한 질문은 답 없이 남는다(수용).
+  - 중단 직후 다시 보내면 실서버가 끊김을 늦게 감지해 `409 STREAM_IN_PROGRESS`가 날 수 있다. 다시 시도로 해결된다.
+  - abort 뒤 refetch로 마지막 사용자 메시지 객체가 바뀌면 위로 올려 둔 스크롤도 맨 아래로 내려간다. QuickActions 패널이 열려 대화 영역이 줄어도 스크롤을 보정하지 않는다.
+  - 달력에 없는 날짜(`2026-02-30`)는 다음 달로 넘겨 계산하고, 모집 시작 전 정책도 마감 기준 D-n을 보여 준다('모집 예정' 표시는 제품 결정).
+  - 번들 567kB(react-markdown 포함) — 코드 분할은 Step 7.
+- **백엔드 확인 요청**: chat·summary·recommendations에 사용자별 rate limit, 응답에 CSP 헤더(배포 시 Vercel 설정 포함), `GET /messages`가 assistant 메시지의 `policies`를 함께 돌려줘야 한다(새로고침 뒤 카드 유지).
+
 ## 가정 (백엔드 확인 필요)
 - Spring 서버 Elastic IP와 포트 미정 → `vercel.json` 미작성.
 - SSE 이벤트 형식(`token`/`policies`/`done`/`error`, `:ping`)은 프론트 제안안이며 미합의.
