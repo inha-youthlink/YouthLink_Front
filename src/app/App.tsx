@@ -1,11 +1,17 @@
-// 앱 최상위 컴포넌트 (라우터·프로바이더 구성 전 임시 진입점)
+// 앱 최상위 컴포넌트: QueryClient와 브라우저 라우터를 연결한다
+import { QueryClientProvider } from '@tanstack/react-query'
+import { createBrowserRouter, RouterProvider } from 'react-router'
+import { createQueryClient } from './queryClient'
+import { routes } from './routes'
+
+const queryClient = createQueryClient()
+const router = createBrowserRouter(routes)
+
 function App() {
   return (
-    <main>
-      <h1>
-        <img src="/YouthLink_Logo.png" alt="YouthLink" width={240} />
-      </h1>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
   )
 }
 

@@ -1,0 +1,107 @@
+// 사이드바: 로고, 정책 검색, 최근 대화 목록, 새 채팅, 사용자 설정
+import { useId, useState } from 'react'
+import { Link, NavLink } from 'react-router'
+import { useSessions } from '../../features/session/api/queries'
+import { ResetClientIdButton } from '../../features/session/ui/ResetClientIdButton'
+import { PlusIcon, SearchIcon } from '../../shared/ui/icons'
+import { useUiStore } from '../../shared/ui/uiStore'
+
+export function Sidebar() {
+  const openNewChat = useUiStore((state) => state.openNewChat)
+  const recentId = useId()
+
+  return (
+    <nav aria-label="사이드바" className="flex h-full flex-col bg-white px-3 py-4">
+      <Link to="/" className="mb-6 block px-2">
+        {/* 로고 파일 위아래 여백이 커서 object-cover로 글자 부분만 보이게 자른다 */}
+        <img src="/YouthLink_Logo.png" alt="YouthLink 홈" className="h-10 w-40 object-cover" />
+      </Link>
+
+      {/* 정책 검색 모달은 Step 5에서 연결한다 */}
+      <button
+        type="button"
+        disabled
+        title="준비 중입니다"
+        className="flex items-center justify-center gap-1.5 border-b border-slate-200 pb-3 text-sm text-slate-400"
+      >
+        <SearchIcon width={16} height={16} />
+        정책 검색
+      </button>
+
+      <section aria-labelledby={recentId} className="mt-4 min-h-0 flex-1 overflow-y-auto">
+        <h2 id={recentId} className="mb-2 px-2 text-xs font-medium text-slate-500">
+          최근 대화
+        </h2>
+        <SessionList />
+        <button
+          type="button"
+          onClick={openNewChat}
+          className="mt-3 flex w-full items-center justify-center gap-1 rounded-lg bg-blue-100 py-2 text-sm font-medium text-blue-700 hover:bg-blue-200"
+        >
+          <PlusIcon width={16} height={16} />새 채팅
+        </button>
+      </section>
+
+      <UserSettings />
+    </nav>
+  )
+}
+
+function SessionList() {
+  const sessions = useSessions()
+
+  if (sessions.isPending) return <p className="px-2 text-sm text-slate-400">불러오는 중…</p>
+  if (sessions.isError) {
+    return (
+      <div className="px-2 text-sm text-slate-500">
+        <p>목록을 불러오지 못했어요.</p>
+        <button type="button" onClick={() => sessions.refetch()} className="mt-1 text-blue-600 underline">
+          다시 시도
+        </button>
+      </div>
+    )
+  }
+  if (sessions.data.length === 0) return <p className="px-2 text-sm text-slate-400">아직 대화가 없어요.</p>
+
+  return (
+    <ul className="space-y-0.5">
+      {sessions.data.map((session) => (
+        <li key={session.id}>
+          <NavLink
+            to={`/chat/${encodeURIComponent(session.id)}`}
+            className={({ isActive }) =>
+              `block truncate rounded-lg px-2 py-2 text-sm ${
+                isActive ? 'bg-blue-100 font-medium text-blue-800' : 'text-slate-700 hover:bg-slate-100'
+              }`
+            }
+          >
+            {session.title}
+          </NavLink>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function UserSettings() {
+  const [isOpen, setIsOpen] = useState(false)
+  const panelId = useId()
+
+  return (
+    <div className="mt-3 border-t border-slate-200 pt-3">
+      {/* aria-controls가 늘 있는 요소를 가리키도록 접혀 있을 때도 렌더링하고 숨긴다 */}
+      <div id={panelId} hidden={!isOpen} className="mb-1">
+        <ResetClientIdButton />
+      </div>
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={panelId}
+        onClick={() => setIsOpen((prev) => !prev)}
+        className="w-full rounded-lg py-2 text-sm text-slate-600 hover:bg-slate-100"
+      >
+        사용자 설정
+      </button>
+    </div>
+  )
+}
