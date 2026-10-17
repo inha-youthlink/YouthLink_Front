@@ -62,6 +62,28 @@
   - **Step 4·6에서 지킬 것**: 서버 `message`는 텍스트로만 렌더링한다(마크다운·HTML 금지). `pdfUrl`은 `href`에 넣기 전 프로토콜이 `https:`(개발은 `blob:`)인지 확인한다.
 - **브라우저 확인 미완료**: Playwright 브리지 확장이 연결되지 않아 Service Worker 경유 스트리밍은 육안으로 확인하지 못했다. 개발 서버가 `mockServiceWorker.js`(3.0.3)를 200으로 주는 것까지만 확인했다.
 
+## 2026-10-17 — Step 3 앱 셸 + 세션
+- **UI 스토어 범위 축소**: 계획의 검색 모달·상세 policyId 상태는 쓰는 곳이 생기는 Step 5에서 추가한다. 지금은 드로어와 새 채팅 모달만 둔다. 정책 검색 버튼은 그때까지 비활성.
+- **새 채팅 모달을 열면 드로어를 닫는다**(`openNewChat`). 다이얼로그를 겹치지 않게 해 포커스 트랩을 하나로 유지한다.
+- **ID 초기화는 `clear()` 대신 세션 쿼리 제거 + `resetQueries()`**: `clear()`는 캐시만 비워서, 구독 중인 사이드바 목록이 다시 렌더링되기 전까지 이전 ID의 대화를 계속 보여 줬다(라우트 이동으로 우연히 다시 그려질 때만 갱신됨). 떠나는 대화 화면의 `['session'|'messages', id]`는 `removeQueries`로 버린다. 남겨 두면 새 ID로 다시 조회해 404가 난다. 나머지는 `resetQueries()`로 초기화하고 활성 목록은 새 ID로 다시 받는다. Step 4·6에서 세션에 묶인 쿼리 키가 늘면 `isSessionScoped`(queries.ts)에 추가한다.
+- **세션 생성 응답 경합**: 생성 요청 중에 ID를 초기화하면 이전 ID의 응답을 캐시에 넣지 않는다(`onMutate`에서 clientId를 기억해 비교).
+- **생성 직후 메시지 캐시를 `[]`로 채운다**: 첫 GET과 Step 4의 send(`cancelQueries`)가 겹쳐 data가 비는 상황을 막는다.
+- **ChatPage는 `key={sessionId}`로 재마운트**: 같은 라우트에서 세션을 바꿀 때 Step 4의 스트리밍 draft·status가 이전 세션에서 넘어오지 않게 한다. 언마운트 cleanup 하나로 abort를 처리할 수 있다.
+- **sessionId 형식 검사**: 서버 ID 형식이 미정이라 `^[A-Za-z0-9_-]{1,64}$`로만 검사한다. `..` 같은 값이 `/sessions/{id}` API 경로를 바꾸지 못하게 한다. 형식이 다르면 404와 같이 처리한다. 서버 ID 형식이 정해지면 맞춘다.
+- **4xx는 재시도하지 않는다**(`queryClient.ts`): 404면 바로 처음 화면으로 보내야 한다.
+- **포커스 트랩은 document에서 듣고 스택으로 맨 위만 처리**: 제출 중 버튼이 비활성화되면 포커스가 body로 빠져 패널에 단 리스너가 ESC·Tab을 받지 못했다. 드로어 안 확인 다이얼로그처럼 겹치면 맨 위 다이얼로그만 반응한다.
+- **드로어 닫기는 `location.key` 기준**: 지금 보고 있는 화면의 링크를 눌러도 닫히게 한다(pathname은 바뀌지 않음).
+- **사이드바는 두 번 렌더링한다**(md 이상 aside, 미만 드로어). CSS로만 전환해 깜빡임이 없다. 쿼리는 공유된다.
+- **로고**: `YouthLink_Logo.png`는 실제로 JPEG이고 위아래 여백이 크며 배경이 완전한 흰색이 아니다. `object-cover`로 글자 부분만 보이게 잘랐다. 옅은 배경 상자가 남아 있어 투명 배경 PNG로 교체가 필요하다(`mix-blend-multiply`는 효과 없음).
+- **테스트 헬퍼 `src/test/renderApp.tsx`**: 앱과 같은 `routes`·`createQueryClient`로 메모리 라우터를 만들고, MSW 핸들러를 jsdom에서 node 서버로 돌린다. 테스트마다 clientId를 초기화해 mock 저장소를 분리한다.
+- **리뷰(코드·보안·아키텍트 모두 APPROVE) 중 미반영**
+  - 다른 탭에서 ID를 초기화해도 이 탭 목록은 그대로다(`storage` 이벤트 동기화 없음). 다음 요청은 새 ID를 쓰므로 서버 데이터가 섞이지는 않는다.
+  - 연소득 상한 없음. 업무 상한이 정해지면 넣는다. 서버도 enum·범위를 재검증해야 한다.
+  - 생성 중 모달을 닫으면 세션은 만들어지고 이동은 하지 않는다(목록에는 나타남).
+  - 라우트 `errorElement` 없음(Step 7 품질 단계에서 검토).
+  - 드로어를 연 채 md 이상으로 넓히면 드로어가 남는다.
+- **백엔드 확인 요청**: `GET /sessions`가 X-Client-Id마다 다르므로 `Cache-Control: no-store` 또는 `Vary: X-Client-Id`를 보내야 한다(초기화 전 목록이 캐시로 다시 보이지 않게).
+
 ## 가정 (백엔드 확인 필요)
 - Spring 서버 Elastic IP와 포트 미정 → `vercel.json` 미작성.
 - SSE 이벤트 형식(`token`/`policies`/`done`/`error`, `:ping`)은 프론트 제안안이며 미합의.

@@ -29,11 +29,13 @@
 - [ ] 브라우저에서 mock SSE 스트리밍 육안 확인 (Step 4 UI가 생기면 함께)
 
 ## Step 3 — 앱 셸 + 세션
-- [ ] Router, QueryClient, Zustand UI 스토어
-- [ ] `AppLayout`(사이드바 / 모바일 드로어), Sidebar
-- [ ] `NewChatModal` + `profileSchema` + 테스트
-- [ ] `/chat/:sessionId` 라우트, `ChatHeader`
-- [ ] 익명 ID 초기화(확인 다이얼로그 → `queryClient.clear()` → `/`)
+- [x] Router, QueryClient(4xx 재시도 안 함), Zustand UI 스토어(드로어·새 채팅 모달)
+- [x] `AppLayout`(사이드바 / 모바일 드로어, 포커스 트랩·ESC), Sidebar(최근 대화·새 채팅·사용자 설정)
+- [x] `NewChatModal` + `profileSchema` + 테스트
+- [x] `/chat/:sessionId` 라우트(형식 검사, 404 → `/` + 토스트), `ChatHeader`
+- [x] 익명 ID 초기화(확인 다이얼로그 → 세션 쿼리 제거 + `resetQueries()` → `/`) — `clear()`에서 바꾼 이유는 context-notes
+- [x] 브라우저 확인(Playwright): 360 / 768 / 1440 가로 스크롤 없음, 360 드로어, 새 채팅 생성, 없는 세션 리다이렉트
+- [ ] 정책 검색 버튼 연결(Step 5), 사이드바 스크랩 섹션(Step 6) — 지금은 검색 버튼 비활성
 
 ## Step 4 — 챗봇 대화
 - [ ] `useChatStream` (캐시 경합 방지, 재시도, abort) + 테스트
