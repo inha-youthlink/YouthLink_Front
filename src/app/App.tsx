@@ -2,7 +2,9 @@
 function App() {
   return (
     <main>
-      <h1>YouthLink</h1>
+      <h1>
+        <img src="/YouthLink_Logo.png" alt="YouthLink" width={240} />
+      </h1>
     </main>
   )
 }
