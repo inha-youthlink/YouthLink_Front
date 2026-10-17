@@ -1,0 +1,56 @@
+# YouthLink Frontend 체크리스트
+
+계획: `.omc/plans/youthlink-frontend-plan.md` (Consensus v3) · 결정 기록: `context-notes.md`
+
+## Step 0 — 프로젝트 기반
+- [x] git init, Vite + React + TS 스캐폴딩, oxlint, `.gitignore`, 폴더 구조
+- [x] 로고(`YouthLink_Logo.png`)와 파비콘 적용
+- [x] 의존성 설치(Router, TanStack Query, Zustand, zod, react-markdown, Tailwind, MSW, Vitest, Testing Library, jsdom) — ERESOLVE 없음
+- [x] `npx msw init public`
+- [x] `vite.config.ts`: Tailwind 플러그인, `loadEnv` 기반 `/api` 프록시
+- [x] `vitest.config.ts`: jsdom, setup 파일, 커버리지 include와 lines 80% 임계값
+- [x] `.env.example`, npm 스크립트(`test`, `test:watch`, `coverage`)
+- [x] build · lint · test 통과
+
+## Step 1 — 계약 제안 + SSE 배포 스파이크
+- [ ] 1a. `spec/api-contract.md` 작성
+- [ ] 1a. 백엔드와 계약 합의 (기한: 9주차 2일)
+- [ ] 1b. 백엔드에서 Elastic IP·포트, `POST /api/health/stream` 받기 (기한: 9주차 1일)
+- [ ] 1b. `vercel.json` 작성 후 Vercel 배포
+- [ ] 1b. `qa/sse-timing.sh`로 측정, `qa/sse-spike.md` 기록 (통과 기준 ①~④)
+- [ ] 1b. 배포 경로 확정 (기한: 9주차 3일, 실패 시 대안 ①/② 팀장 결정)
+
+## Step 2 — API 연동 레이어
+- [ ] `clientId.ts` + 테스트
+- [ ] `client.ts` (`VITE_API_BASE`, `X-Client-Id`, `ApiError`) + 테스트
+- [ ] `sse.ts` (`parseSSE`, `streamChat`) + 테스트 7케이스 이상 (node 환경)
+- [ ] `types.ts`, `endpoints/*.ts`
+- [ ] MSW 핸들러(기능 키별) + `VITE_MOCK_FEATURES` 동적 로딩
+
+## Step 3 — 앱 셸 + 세션
+- [ ] Router, QueryClient, Zustand UI 스토어
+- [ ] `AppLayout`(사이드바 / 모바일 드로어), Sidebar
+- [ ] `NewChatModal` + `profileSchema` + 테스트
+- [ ] `/chat/:sessionId` 라우트, `ChatHeader`
+- [ ] 익명 ID 초기화(확인 다이얼로그 → `queryClient.clear()` → `/`)
+
+## Step 4 — 챗봇 대화
+- [ ] `useChatStream` (캐시 경합 방지, 재시도, abort) + 테스트
+- [ ] `MessageList`, `ChatInput`, `PolicyCard`, `QuickActions`
+- [ ] `dday.ts` + 테스트
+
+## Step 5 — 정책 검색·상세
+- [ ] `PolicySearchModal`, `PolicyDetail`
+
+## Step 6 — 신청 가이드 PDF + 스크랩
+- [ ] `GuideButton`(링크 버튼 방식), `useScraps`, 임박 토스트
+
+## Step 7 — 반응형·품질·배포
+- [ ] 360 / 768 / 1440 점검, 키보드 접근성
+- [ ] `npm run coverage` 80% 이상
+- [ ] Vercel 프로덕션 배포, `mockServiceWorker.js` 서빙 확인
+- [ ] `qa/demo-checklist.md` 리허설
+
+## 체크포인트
+- [ ] 10주차 1일: 첫 실연동(세션 생성 + chat SSE)
+- [ ] 10주차 2일: Go/No-go (기능별 `VITE_MOCK_FEATURES` 결정, 팀장)
