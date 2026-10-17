@@ -1,6 +1,6 @@
 # YouthLink API 계약 초안 (Frontend 제안)
 
-- 상태: **DRAFT v0.2 — 백엔드 합의 전**
+- 상태: **DRAFT v0.3 — 백엔드 합의 전**
 - 작성: Frontend, 2026-10-17
 - 합의 목표일: 9주차 2일
 - 범위: React ↔ Spring Main API. FastAPI(LLM/RAG)는 Spring 뒤에 있으므로 이 문서에서 다루지 않는다.
@@ -12,7 +12,7 @@
 | # | 요청 | 기한 | 이유 |
 |---|---|---|---|
 | R1 | Spring 서버 **Elastic IP와 포트** | 9주차 1일 | Vercel rewrites 대상 주소(§6) |
-| R2 | 검증용 더미 엔드포인트 `POST /api/health/stream` | 9주차 1일 | Vercel 경유 SSE 동작 검증(§5.4) |
+| R2 | SSE 검증 대상: **채팅 API 뼈대**(`POST /api/sessions/{id}/chat`, RAG 없이 고정 문장을 천천히 스트리밍) 또는 더미 `POST /api/health/stream` 중 **먼저 되는 것** | 9주차 1일 | Vercel 경유 SSE 동작 검증(§5.4). 뼈대를 권장(나중에 실제 API로 발전시킬 수 있어 버리는 코드가 없음) |
 | R3 | 이 문서 검토와 합의 | 9주차 2일 | 프론트 타입·mock 확정 |
 | R4 | SSE 설정: `SseEmitter` 타임아웃 0 또는 120초 이상, 15초 `:ping`, 응답 헤더 `Cache-Control: no-cache`, `X-Accel-Buffering: no` | 9주차 3일 | 긴 RAG 응답 중 연결이 끊기지 않게 |
 | R5 | 모든 세션·스크랩 API에서 `X-Client-Id` **소유권 검증** | 연동 전 | 다른 사용자의 세션 열람 방지 |
@@ -288,10 +288,16 @@ data: {"messageId":"m_01HZX..."}
 | 완료된 답변이 이미 있음(클라이언트가 `done`만 못 받은 경우) | **새로 생성하지 않는다.** 저장된 답변 전체를 `token` 1개로 보낸 뒤 `policies`, 기존 `messageId`의 `done`을 보낸다 |
 | 키는 같은데 `content`가 다름 | `409 IDEMPOTENCY_CONFLICT` (JSON) |
 
-### 5.4 검증용 더미 엔드포인트 (R2)
-`POST /api/health/stream` — 실제 채팅 경로가 Vercel 프록시를 거쳐도 스트리밍이 유지되는지 확인하는 용도. 요청을 그대로 되돌려주고 오래 연결을 붙잡는 엔드포인트라 남용될 수 있으므로, **중간시연(프로덕션) 전에 반드시 제거한다.**
+### 5.4 SSE 검증 대상 (R2)
+Vercel 프록시를 거쳐도 스트리밍이 유지되는지 확인한다. 아래 둘 중 **먼저 준비되는 것**으로 검증한다.
 
-동작
+**(권장) 채팅 API 뼈대** — `POST /api/sessions/{sessionId}/chat`을 §5.1~5.3 형식 그대로 만들되, RAG·FastAPI 없이 고정 문장을 흘려보낸다. 검증 후 그대로 실제 구현으로 발전시킨다.
+- 첫 `token` 전 15초 대기, 이후 1초 간격으로 `token`을 90초 이상 전송, 15초마다 `:ping`, 마지막에 `policies`와 `done`.
+- 대기·길이 조건은 검증 기간에만 두고, 실제 구현으로 바꿀 때 제거한다.
+
+**(대안) 더미 엔드포인트** — `POST /api/health/stream`. 요청을 그대로 되돌려주고 오래 연결을 붙잡는 엔드포인트라 남용될 수 있으므로, **중간시연(프로덕션) 전에 반드시 제거한다.**
+
+더미 동작
 1. 요청 본문(JSON)과 `X-Client-Id` 헤더를 첫 이벤트에 그대로 담아 돌려준다: `event: echo` / `data: {"clientId":"...","body":{...}}`
 2. 첫 이벤트를 보내기 전 **15초** 대기(RAG의 첫 토큰 지연 재현)
 3. 이후 **1초 간격**으로 `event: tick` / `data: {"seq":1,"sentAt":"<서버 시각>"}`를 **90개 이상** 전송
@@ -325,3 +331,4 @@ data: {"messageId":"m_01HZX..."}
   - 가이드 생성 응답을 `201`로 변경
   - `applyStart: null`의 의미 정의
   - 더미 엔드포인트는 시연 전 제거 필수로 변경
+- v0.3 (2026-10-17): R2·§5.4 — SSE 검증 대상을 "채팅 API 뼈대(권장) 또는 더미 중 먼저 되는 것"으로 변경
