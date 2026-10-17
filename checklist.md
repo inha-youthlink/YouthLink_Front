@@ -13,7 +13,7 @@
 - [x] build · lint · test 통과
 
 ## Step 1 — 계약 제안 + SSE 배포 스파이크
-- [ ] 1a. `spec/api-contract.md` 작성
+- [x] 1a. `spec/api-contract.md` 작성 (v0.1 초안)
 - [ ] 1a. 백엔드와 계약 합의 (기한: 9주차 2일)
 - [ ] 1b. 백엔드에서 Elastic IP·포트, `POST /api/health/stream` 받기 (기한: 9주차 1일)
 - [ ] 1b. `vercel.json` 작성 후 Vercel 배포
