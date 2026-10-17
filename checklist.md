@@ -13,7 +13,7 @@
 - [x] build · lint · test 통과
 
 ## Step 1 — 계약 제안 + SSE 배포 스파이크
-- [x] 1a. `spec/api-contract.md` 작성 (v0.2, 코드 리뷰 반영)
+- [x] 1a. `spec/api-contract.md` 작성 (v0.3)
 - [ ] 1a. 백엔드와 계약 합의 (기한: 9주차 2일)
 - [ ] 1b. 백엔드에서 Elastic IP·포트, `POST /api/health/stream` 받기 (기한: 9주차 1일)
 - [ ] 1b. `vercel.json` 작성 후 Vercel 배포
@@ -21,11 +21,12 @@
 - [ ] 1b. 배포 경로 확정 (기한: 9주차 3일, 실패 시 대안 ①/② 팀장 결정)
 
 ## Step 2 — API 연동 레이어
-- [ ] `clientId.ts` + 테스트
-- [ ] `client.ts` (`VITE_API_BASE`, `X-Client-Id`, `ApiError`, 응답 `content-type` 확인 — 개발 서버가 `/api`에 index.html을 200으로 줄 수 있음) + 테스트
-- [ ] `sse.ts` (`parseSSE`, `streamChat`) + 테스트 7케이스 이상 (node 환경)
-- [ ] `types.ts`, `endpoints/*.ts`
-- [ ] MSW 핸들러(기능 키별) + `VITE_MOCK_FEATURES` 동적 로딩
+- [x] `clientId.ts` + 테스트
+- [x] `client.ts` (`VITE_API_BASE`, `X-Client-Id`, `ApiError`, 응답 `content-type` 확인 — 개발 서버가 `/api`에 index.html을 200으로 줄 수 있음) + 테스트
+- [x] `sse.ts` (`parseSSE`, `streamChat`) + 테스트 22케이스 (node 환경)
+- [x] `types.ts`, `endpoints/*.ts`
+- [x] MSW 핸들러(기능 키별) + `VITE_MOCK_FEATURES` 동적 로딩 + 통합 테스트(`src/mocks/handlers.test.ts`)
+- [ ] 브라우저에서 mock SSE 스트리밍 육안 확인 (Step 4 UI가 생기면 함께)
 
 ## Step 3 — 앱 셸 + 세션
 - [ ] Router, QueryClient, Zustand UI 스토어

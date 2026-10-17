@@ -39,6 +39,29 @@
 - **XSS 원칙**: `X-Client-Id`가 localStorage에 있고 답변은 LLM이 생성한 마크다운이다. `react-markdown`에 `rehype-raw`를 쓰지 않고 `dangerouslySetInnerHTML`도 쓰지 않는다.
 - **오류 응답**: JSON 오류 형식을 따르지 않는 응답(Spring 기본 오류, Vercel 502·504 HTML)이 올 수 있다. `apiFetch`는 `content-type`을 보고 JSON이 아니면 상태 코드만으로 처리한다.
 
+## 2026-10-17 — Step 2 API 연동 레이어
+- **MSW 3 옵션 이름**: 설치된 msw 3.0.3은 `onUnhandledRequest` 대신 `onUnhandledFrame`을 쓴다. 계획 문서의 `onUnhandledRequest: 'bypass'`는 `onUnhandledFrame: 'bypass'`로 구현했다.
+- **`VITE_API_BASE`는 `||`로 기본값 처리**: 빈 문자열이면 `/api`를 쓴다(계획의 `??`는 빈 값일 때 base가 `''`가 된다). 호출 시점에 읽으므로 `vi.stubEnv`로 테스트할 수 있다.
+- **`apiRequest` / `apiFetch` 분리**: `apiRequest`는 헤더·네트워크 오류·비2xx를 처리해 `Response`를 돌려주고, `streamChat`이 이것을 재사용한다. `apiFetch`는 그 위에서 JSON을 해석한다. 성공 응답이 JSON이 아니면 `UNEXPECTED_RESPONSE`, 네트워크 실패는 `status 0 NETWORK_ERROR`, 사용자 중단은 AbortError를 그대로 던진다.
+- **UUID 폴백(`shared/lib/uuid.ts`)**: `crypto.randomUUID`는 보안 컨텍스트에서만 있다. 휴대폰으로 `http://192.168.x.x:5173`에 접속해 반응형을 확인할 때 깨지지 않도록 `getRandomValues` 폴백을 둔다. 저장된 ID가 UUID 형식이 아니면 새로 만든다(서버가 400을 주면 앱이 계속 실패하므로).
+- **SSE `error` 이벤트는 throw하지 않고 yield**: `ChatStreamEvent` 유니온에 담아 훅이 처리한다. 반면 `policies`·`done` 등 JSON이 깨진 경우는 `ApiError(INVALID_STREAM_DATA)`로 던진다. `token`만 원문 폴백이 있다.
+- **청크 끝 `\r` 보류**: `\r`과 `\n`이 서로 다른 청크로 오면 빈 줄로 오인할 수 있어 마지막 `\r`은 다음 청크까지 보류한다.
+- **엔드포인트 파일은 mock 기능 키에 맞춤**: `sessions`, `summary`(요약 + 추천), `policies`, `guides`, `scraps`. 채팅은 `sse.ts`의 `streamChat`.
+- **mock은 메모리 저장소 + X-Client-Id별 소유권**: 새로고침하면 초기화된다. ID 초기화(Step 3) 후 이전 세션이 안 보이는 것도 mock에서 재현된다.
+- **기능 단위 mock의 관대함**: chat·summary·guides mock은 mock 저장소에 없는 세션(실서버가 만든 세션)에도 응답한다. 반면 scraps mock은 mock 정책 ID만 알 수 있어 실서버 정책을 스크랩하면 404다. **정책을 실서버로 받으면 스크랩도 실서버를 써야 한다** — 계획의 기본값 `VITE_MOCK_FEATURES=guides,scraps`와 충돌하므로 Go/No-go 때 확인한다.
+- **mock 실패 시나리오**: chat 요청 본문에 `__fail: 'error' | 'eof'`를 넣으면 3번째 토큰에서 error 이벤트 또는 done 없는 종료를 재현한다.
+- **mock 가이드 PDF**: 핸들러에서 ASCII PDF를 만들어 blob URL로 돌려준다(Helvetica는 한글을 못 그림).
+- **번들 확인**: `VITE_MOCK_FEATURES`가 비면 빌드에 MSW가 없고(모듈 17개), 켜면 `browser-*.js`(약 400kB) 별도 청크로만 나온다.
+- **커버리지 텍스트 리포트는 100%인 파일을 표에서 생략한다**: Step 2 기준 `clientId.ts`는 표에 안 보이지만 `coverage/coverage-final.json`에는 18/18로 있다. Step 7에서 6개 파일 확인은 json으로 한다.
+- **리뷰 반영(코드·보안 리뷰 모두 APPROVE)**
+  - SSE 이벤트·줄 하나가 1MB(`MAX_SSE_EVENT_BYTES`)를 넘으면 `STREAM_TOO_LARGE`로 끊는다(오작동 서버에 의한 탭 OOM 방지).
+  - `policies`는 배열, `done`은 `messageId` 문자열, `error`는 `code`·`message` 문자열인지 검사하고 아니면 `INVALID_STREAM_DATA`. TypeError가 UI의 ApiError 처리를 우회하지 않게 한다.
+  - `apiFetch`에서 JSON 본문이 깨지면 SyntaxError 대신 `UNEXPECTED_RESPONSE`.
+  - chat mock에 계약 §5.3 멱등 규칙 전부 구현(완료 답변 재전송, `409 STREAM_IN_PROGRESS`, `409 IDEMPOTENCY_CONFLICT`). Step 4 재시도 테스트를 mock으로 할 수 있다.
+  - **반영하지 않은 것**: 프로덕션에서 mock을 막는 `import.meta.env.DEV` 조건 — 계획상 시연 빌드에서 `guides,scraps` mock을 켤 수 있어야 한다. 대신 Vercel 환경변수 `VITE_MOCK_FEATURES` 값을 배포 전에 확인한다. 여러 탭 첫 실행 시 ID 경합, 429 `Retry-After` 미사용, `mockServiceWorker.js`가 항상 dist에 포함되는 점은 시연 범위에서 수용한다.
+  - **Step 4·6에서 지킬 것**: 서버 `message`는 텍스트로만 렌더링한다(마크다운·HTML 금지). `pdfUrl`은 `href`에 넣기 전 프로토콜이 `https:`(개발은 `blob:`)인지 확인한다.
+- **브라우저 확인 미완료**: Playwright 브리지 확장이 연결되지 않아 Service Worker 경유 스트리밍은 육안으로 확인하지 못했다. 개발 서버가 `mockServiceWorker.js`(3.0.3)를 200으로 주는 것까지만 확인했다.
+
 ## 가정 (백엔드 확인 필요)
 - Spring 서버 Elastic IP와 포트 미정 → `vercel.json` 미작성.
 - SSE 이벤트 형식(`token`/`policies`/`done`/`error`, `:ping`)은 프론트 제안안이며 미합의.
