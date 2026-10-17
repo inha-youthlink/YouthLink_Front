@@ -1,0 +1,89 @@
+// 질문 입력창: Enter 전송, Shift+Enter 줄바꿈(한글 조합 중 Enter는 무시), 답변 중에는 중단 버튼
+import { useId, useLayoutEffect, useRef, useState } from 'react'
+import type { ChatStreamStatus } from '../hooks/useChatStream'
+
+const MAX_HEIGHT_PX = 160
+
+interface ChatInputProps {
+  status: ChatStreamStatus
+  /** 보냈으면 true. 입력창은 그때만 비운다 */
+  onSend: (content: string) => boolean
+  onStop: () => void
+}
+
+export function ChatInput({ status, onSend, onStop }: ChatInputProps) {
+  const [value, setValue] = useState('')
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const inputId = useId()
+  const isStreaming = status === 'streaming'
+
+  // 내용에 맞춰 높이를 늘리되 일정 높이부터는 스크롤한다
+  useLayoutEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, MAX_HEIGHT_PX)}px`
+  }, [value])
+
+  function submit() {
+    if (isStreaming) return
+    if (onSend(value)) setValue('')
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    // 한글 입력은 조합이 끝날 때 Enter keydown이 한 번 더 오므로 조합 중에는 보내지 않는다.
+    // Safari는 조합 확정 Enter를 isComposing=false, keyCode=229로 보내서 keyCode도 함께 본다
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return
+    event.preventDefault()
+    submit()
+  }
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        submit()
+      }}
+      className="flex items-end gap-2 rounded-2xl border border-slate-300 bg-white py-2 pr-2 pl-4 focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100"
+    >
+      <label htmlFor={inputId} className="sr-only">
+        질문 입력
+      </label>
+      {/* 답변을 받는 동안에도 다음 질문은 적어 둘 수 있게 입력창은 열어 두고 전송만 막는다 */}
+      <textarea
+        id={inputId}
+        ref={textareaRef}
+        rows={1}
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder="무엇이든 물어보세요"
+        className="min-h-6 flex-1 resize-none bg-transparent py-1.5 text-sm outline-none placeholder:text-slate-400"
+      />
+      {isStreaming ? (
+        <button
+          type="button"
+          // 보내기를 더블클릭하면 두 번째 클릭이 같은 자리에 나타난 중단 버튼에 맞으므로 연속 클릭은 무시한다
+          onClick={(event) => {
+            if (event.detail <= 1) onStop()
+          }}
+          aria-label="답변 중단"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-700 text-white hover:bg-slate-800"
+        >
+          <span aria-hidden="true" className="size-3 rounded-sm bg-white" />
+        </button>
+      ) : (
+        <button
+          type="submit"
+          aria-label="보내기"
+          disabled={!value.trim()}
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+            <path d="M12 19V5M5 12l7-7 7 7" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      )}
+    </form>
+  )
+}

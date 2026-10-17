@@ -1,0 +1,136 @@
+// 대화 내용: 사용자·답변 말풍선, 받는 중인 답변, 참조 정책 카드, 오류와 재시도. 맨 아래에 있으면 자동 스크롤
+import { memo, useLayoutEffect, useRef } from 'react'
+import Markdown, { type Components } from 'react-markdown'
+import type { Message, PolicySummary } from '../../../api/types'
+import { PolicyCard } from '../../policy/ui/PolicyCard'
+import type { ChatDraft, ChatStreamStatus } from '../hooks/useChatStream'
+
+/** 바닥에서 이 정도 안쪽이면 '맨 아래를 보고 있다'고 보고 새 내용에 맞춰 내린다 */
+const BOTTOM_THRESHOLD_PX = 80
+
+// 답변 마크다운의 링크는 새 탭으로 연다. HTML은 렌더링하지 않는다(rehype-raw 금지, context-notes 보안 원칙)
+const markdownComponents: Components = {
+  a: ({ node: _node, ...props }) => (
+    <a {...props} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline" />
+  ),
+}
+
+const MARKDOWN_CLASS =
+  'text-sm leading-relaxed text-slate-800 [&_li]:my-0.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1.5 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5'
+
+interface MessageListProps {
+  messages: Message[]
+  draft: ChatDraft | null
+  status: ChatStreamStatus
+  error: string | null
+  onRetry: () => void
+}
+
+export function MessageList({ messages, draft, status, error, onRetry }: MessageListProps) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const isAtBottom = useRef(true)
+  const lastMessage = messages[messages.length - 1]
+
+  function handleScroll() {
+    const el = scrollRef.current
+    if (!el) return
+    isAtBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < BOTTOM_THRESHOLD_PX
+  }
+
+  // 방금 보낸 질문은 위로 올려 둔 상태여도 보이도록 맨 아래로 내린다
+  useLayoutEffect(() => {
+    if (lastMessage?.role === 'user') isAtBottom.current = true
+  }, [lastMessage])
+
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    if (el && isAtBottom.current) el.scrollTop = el.scrollHeight
+  }, [messages, draft, status])
+
+  const isEmpty = messages.length === 0 && !draft
+
+  return (
+    <div ref={scrollRef} onScroll={handleScroll} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-8">
+      {isEmpty && <p className="mt-16 text-center text-sm text-slate-500">궁금한 정책을 물어보세요.</p>}
+      {/* 라이브 영역은 내용보다 먼저 DOM에 있어야 첫 질문·답변도 읽힌다. 받는 동안에는 토큰 조각마다 읽지 않게 busy로 둔다 */}
+      <div
+        role="log"
+        aria-label="대화 내용"
+        aria-busy={status === 'streaming' || undefined}
+        className="mx-auto flex max-w-3xl flex-col gap-6"
+      >
+        {messages.map((message) =>
+          message.role === 'user' ? (
+            <UserBubble key={message.id} content={message.content} />
+          ) : (
+            <AssistantMessage key={message.id} content={message.content} policies={message.policies} />
+          ),
+        )}
+        {draft && (
+          <AssistantMessage
+            content={draft.content}
+            policies={draft.policies}
+            isStreaming={status === 'streaming'}
+          />
+        )}
+        {status === 'error' && error && (
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {/* 서버 메시지는 텍스트로만 보여 준다 */}
+            <p>{error}</p>
+            <button type="button" onClick={onRetry} className="mt-1 font-medium underline">
+              다시 시도
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function UserBubble({ content }: { content: string }) {
+  return (
+    <div className="flex justify-end">
+      <p className="max-w-[85%] rounded-2xl border border-blue-100 bg-blue-50 px-4 py-2.5 text-sm break-words whitespace-pre-wrap text-slate-900">
+        {content}
+      </p>
+    </div>
+  )
+}
+
+interface AssistantMessageProps {
+  content: string
+  policies: PolicySummary[] | null
+  isStreaming?: boolean
+}
+
+// 받는 중에는 draft가 프레임마다 바뀌어 목록 전체가 다시 렌더링되므로, 이전 답변의 마크다운은 다시 파싱하지 않게 memo한다
+const AssistantMessage = memo(function AssistantMessage({
+  content,
+  policies,
+  isStreaming = false,
+}: AssistantMessageProps) {
+  return (
+    <div className="max-w-full">
+      <p className="mb-1 text-sm font-semibold text-slate-900">YouthLink</p>
+      {content ? (
+        <div className={MARKDOWN_CLASS}>
+          {/* 이미지는 렌더링하지 않는다. 답변에 심긴 이미지 URL은 클릭 없이 요청되어 대화·프로필을 밖으로 보낼 수 있다 */}
+          <Markdown components={markdownComponents} disallowedElements={['img']} unwrapDisallowed>
+            {content}
+          </Markdown>
+        </div>
+      ) : (
+        isStreaming && <p className="text-sm text-slate-400">답변을 준비하고 있어요…</p>
+      )}
+      {policies && policies.length > 0 && (
+        <ul aria-label="참조 정책" className="mt-3 grid max-w-xl gap-2">
+          {policies.map((policy) => (
+            <li key={policy.id}>
+              <PolicyCard policy={policy} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+})

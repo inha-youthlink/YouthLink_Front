@@ -2,6 +2,10 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
+import { useChatStream } from '../../features/chat/hooks/useChatStream'
+import { ChatInput } from '../../features/chat/ui/ChatInput'
+import { MessageList } from '../../features/chat/ui/MessageList'
+import { QuickActions } from '../../features/chat/ui/QuickActions'
 import { useMessages, useSession } from '../../features/session/api/queries'
 import { ChatHeader } from '../../features/session/ui/ChatHeader'
 import { showToast } from '../../shared/ui/toastStore'
@@ -23,6 +27,7 @@ export function ChatPage() {
 function ChatView({ sessionId }: { sessionId: string }) {
   const session = useSession(sessionId)
   const messages = useMessages(sessionId)
+  const chat = useChatStream(sessionId)
 
   if (isNotFound(session.error) || isNotFound(messages.error)) return <SessionNotFound />
   if (session.isPending) return <p className="m-auto text-sm text-slate-400">불러오는 중…</p>
@@ -31,14 +36,23 @@ function ChatView({ sessionId }: { sessionId: string }) {
   return (
     <>
       <ChatHeader session={session.data} />
-      {/* 메시지 목록과 입력창은 Step 4에서 붙인다 */}
-      <section aria-label="대화" className="flex flex-1 items-center justify-center p-6">
-        {messages.isError ? (
-          <LoadError onRetry={() => messages.refetch()} />
-        ) : (
-          <p className="text-sm text-slate-500">궁금한 정책을 물어보세요.</p>
-        )}
-      </section>
+      {messages.isPending ? (
+        <p className="m-auto text-sm text-slate-400">불러오는 중…</p>
+      ) : messages.isError ? (
+        <LoadError onRetry={() => messages.refetch()} />
+      ) : (
+        <MessageList
+          messages={messages.data}
+          draft={chat.draft}
+          status={chat.status}
+          error={chat.error}
+          onRetry={chat.retry}
+        />
+      )}
+      <div className="mx-auto w-full max-w-3xl space-y-2 px-4 pt-2 pb-4 md:px-8">
+        <QuickActions sessionId={sessionId} hasMessages={Boolean(messages.data?.length)} />
+        <ChatInput status={chat.status} onSend={chat.send} onStop={chat.stop} />
+      </div>
     </>
   )
 }
