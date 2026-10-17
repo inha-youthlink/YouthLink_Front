@@ -13,7 +13,7 @@
 - [x] build · lint · test 통과
 
 ## Step 1 — 계약 제안 + SSE 배포 스파이크
-- [x] 1a. `spec/api-contract.md` 작성 (v0.1 초안)
+- [x] 1a. `spec/api-contract.md` 작성 (v0.2, 코드 리뷰 반영)
 - [ ] 1a. 백엔드와 계약 합의 (기한: 9주차 2일)
 - [ ] 1b. 백엔드에서 Elastic IP·포트, `POST /api/health/stream` 받기 (기한: 9주차 1일)
 - [ ] 1b. `vercel.json` 작성 후 Vercel 배포
@@ -22,7 +22,7 @@
 
 ## Step 2 — API 연동 레이어
 - [ ] `clientId.ts` + 테스트
-- [ ] `client.ts` (`VITE_API_BASE`, `X-Client-Id`, `ApiError`) + 테스트
+- [ ] `client.ts` (`VITE_API_BASE`, `X-Client-Id`, `ApiError`, 응답 `content-type` 확인 — 개발 서버가 `/api`에 index.html을 200으로 줄 수 있음) + 테스트
 - [ ] `sse.ts` (`parseSSE`, `streamChat`) + 테스트 7케이스 이상 (node 환경)
 - [ ] `types.ts`, `endpoints/*.ts`
 - [ ] MSW 핸들러(기능 키별) + `VITE_MOCK_FEATURES` 동적 로딩
@@ -47,7 +47,7 @@
 
 ## Step 7 — 반응형·품질·배포
 - [ ] 360 / 768 / 1440 점검, 키보드 접근성
-- [ ] `npm run coverage` 80% 이상
+- [ ] `npm run coverage` 80% 이상 — 리포트에 대상 6개 파일이 **모두** 나오는지 확인(파일이 없으면 0/0으로 통과해 버림)
 - [ ] Vercel 프로덕션 배포, `mockServiceWorker.js` 서빙 확인
 - [ ] `qa/demo-checklist.md` 리허설
 

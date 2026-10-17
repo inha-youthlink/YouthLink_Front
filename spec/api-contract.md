@@ -1,6 +1,6 @@
 # YouthLink API 계약 초안 (Frontend 제안)
 
-- 상태: **DRAFT v0.1 — 백엔드 합의 전**
+- 상태: **DRAFT v0.2 — 백엔드 합의 전**
 - 작성: Frontend, 2026-10-17
 - 합의 목표일: 9주차 2일
 - 범위: React ↔ Spring Main API. FastAPI(LLM/RAG)는 Spring 뒤에 있으므로 이 문서에서 다루지 않는다.
@@ -18,6 +18,8 @@
 | R5 | 모든 세션·스크랩 API에서 `X-Client-Id` **소유권 검증** | 연동 전 | 다른 사용자의 세션 열람 방지 |
 | R6 | `clientMessageId` 기준 **멱등 처리** | 연동 전 | 재시도 시 사용자 메시지 중복 저장 방지 |
 | R7 | 프로필·카테고리 **코드 값 확정**(§2) | 9주차 2일 | ETL 정책 데이터의 분류 코드와 일치해야 필터링이 동작 |
+| R8 | **요청 빈도 제한**: IP(`X-Forwarded-For` 첫 값)와 `X-Client-Id` 단위, 특히 chat·summary·guides. 초과 시 `429 RATE_LIMITED` | 시연 전 | `X-Client-Id`는 누구나 새로 만들 수 있고 Spring이 공개 IP로 열려 있어, LLM 호출을 무제한으로 남용할 수 있음 |
+| R9 | 가이드 PDF의 **presigned URL 만료 10분 이하**, PDF에 넣을 프로필 항목 합의 | 연동 전 | 장애·수급 여부 등 민감정보가 담길 수 있음(§4.4) |
 
 ## 1. 공통 규칙
 
@@ -36,7 +38,7 @@
 ### 1.3 날짜와 시간
 - 날짜: `YYYY-MM-DD` (예: `2026-09-30`). 신청기간 같은 날짜 값에 쓴다.
 - 일시: ISO 8601, 오프셋 포함 (예: `2026-10-17T18:00:00+09:00`).
-- 신청 마감일이 없는 상시 모집은 `applyEnd: null`이다. D-day 계산은 프론트가 KST 기준으로 한다.
+- 신청 마감일이 없는 상시 모집은 `applyEnd: null`이다. 시작일이 공고에 없으면 `applyStart: null`이며, 이미 신청 가능한 것으로 본다. D-day 계산은 프론트가 KST 기준으로 한다.
 
 ### 1.4 에러 형식
 2xx가 아닌 모든 JSON 응답은 아래 형식을 따른다.
@@ -48,11 +50,14 @@
 |---|---|---|
 | 400 | `INVALID_CLIENT_ID`, `VALIDATION_FAILED` | 헤더 누락, 필수값 누락, 형식 오류 |
 | 404 | `SESSION_NOT_FOUND`, `POLICY_NOT_FOUND` | 대상 없음 또는 소유자가 아님 |
-| 409 | `STREAM_IN_PROGRESS` | 같은 세션에서 이미 답변을 생성 중 |
+| 409 | `STREAM_IN_PROGRESS`, `IDEMPOTENCY_CONFLICT` | 같은 세션에서 이미 답변 생성 중 / 같은 `clientMessageId`에 다른 본문(§5.3) |
+| 429 | `RATE_LIMITED` | 요청 빈도 초과(R8). `Retry-After` 헤더(초)를 함께 보낸다 |
 | 502 | `RAG_UPSTREAM_ERROR` | FastAPI 호출 실패 |
 | 500 | `INTERNAL_ERROR` | 그 외 |
 
 - `message`는 사용자에게 그대로 보여 줄 수 있는 한국어 문장으로 작성한다. 스택트레이스 등 내부 정보는 넣지 않는다.
+- `VALIDATION_FAILED`는 필드별 오류를 `details`로 함께 준다: `{ "code": "VALIDATION_FAILED", "message": "입력값을 확인해 주세요.", "details": [{ "field": "profile.age", "reason": "15~39 사이여야 합니다." }] }`
+- 이 형식을 따르지 않는 응답도 올 수 있다. Spring 기본 오류(405, 415, whitelabel 페이지)와 Vercel 프록시 오류(502·504 HTML)가 그렇다. 프론트는 `content-type`이 JSON이 아니면 HTTP 상태 코드만으로 처리한다.
 
 ### 1.5 목록 페이지네이션
 검색처럼 결과가 많을 수 있는 목록에만 쓴다.
@@ -127,6 +132,7 @@ interface PolicyDetail extends PolicySummary {
 
 interface Message {
   id: string
+  clientMessageId: string | null // user 메시지에만 존재(§5.1). 낙관적으로 붙인 말풍선과 서버 이력을 맞추는 데 쓴다
   role: 'user' | 'assistant'
   content: string          // assistant는 마크다운
   policies: PolicySummary[] | null // assistant 답변이 참조한 정책. user는 null
@@ -199,12 +205,13 @@ interface Scrap {
 ```json
 { "policyId": "R2026091512345" }
 ```
-응답 `200`
+응답 `201`
 ```json
-{ "policyId": "R2026091512345", "pdfUrl": "https://<bucket>.s3.ap-northeast-2.amazonaws.com/guides/....pdf", "expiresAt": "2026-10-17T19:00:00+09:00" }
+{ "policyId": "R2026091512345", "pdfUrl": "https://<bucket>.s3.ap-northeast-2.amazonaws.com/guides/....pdf", "expiresAt": "2026-10-17T18:10:00+09:00" }
 ```
 - PDF 생성이 오래 걸리면(10초 이상) 비동기 방식(`202` + 상태 조회)으로 바꿀지 논의 필요.
-- `pdfUrl`이 presigned URL이면 `expiresAt`을 함께 준다.
+- `pdfUrl`은 presigned URL이고 **만료는 10분 이하**로 한다(R9). 링크가 공유되면 누구나 열 수 있는데, PDF에 장애·기초생활수급 여부 같은 민감정보가 들어갈 수 있기 때문이다. 만료 후에는 같은 요청으로 다시 발급받는다.
+- PDF에 넣을 프로필 항목은 백엔드와 따로 합의한다. 프론트 제안은 신청 절차와 서류 안내에 필요한 항목만 넣고 `specialField`는 정책 자격 판단 결과(해당/비해당)로만 표기하는 것이다.
 
 ### 4.5 스크랩
 | 메서드 | 경로 | 요청 | 응답 |
@@ -224,7 +231,7 @@ X-Client-Id: <uuid>
 
 { "clientMessageId": "6f1c...-uuid", "content": "서울에 사는 20대 청년인데 받을 수 있는 주거 지원 정책이 있을까요?" }
 ```
-- `clientMessageId`: 프론트가 메시지마다 생성하는 UUID. **같은 값으로 다시 오면 사용자 메시지를 새로 저장하지 않고 답변만 다시 생성**한다(R6).
+- `clientMessageId`: 프론트가 메시지마다 생성하는 UUID. 재시도할 때는 같은 값을 다시 보낸다. 서버의 멱등 처리 규칙은 §5.3을 따른다(R6).
 - 스트림을 시작하기 전에 생기는 오류(세션 없음, 검증 실패, 생성 중 충돌)는 SSE가 아니라 §1.4의 JSON 에러로 응답한다.
 
 ### 5.2 응답 형식
@@ -240,8 +247,12 @@ X-Accel-Buffering: no
 | `token` | JSON 문자열 (예: `"서울시 "`) | 0회 이상 | 답변 조각. 개행이 들어 있을 수 있으므로 **반드시 JSON 문자열로 직렬화**한다. Spring에서는 `objectMapper.writeValueAsString(token)` 결과를 그대로 data로 보낸다. |
 | `policies` | `PolicySummary[]` | 0~1회 | 답변이 참조한 정책. `done` 전에 보낸다. |
 | `done` | `{ "messageId": "..." }` | 1회 | 정상 종료. 저장된 assistant 메시지 ID. |
-| `error` | `{ "code": "...", "message": "..." }` | 0~1회 | 생성 도중 실패. 보낸 뒤 연결을 닫는다. |
+| `error` | `{ "code": "...", "message": "..." }` | 0~1회 | 생성 도중 실패. 보낸 뒤 연결을 닫는다. code는 `RAG_UPSTREAM_ERROR`, `RAG_TIMEOUT`, `INTERNAL_ERROR` 중 하나. |
 | (주석) | `:ping` | 15초마다 | 연결 유지용. 프론트는 무시한다. |
+
+형식 규칙
+- 줄바꿈은 `\n`을 쓴다(프론트는 `\r\n`도 받아들인다). 이벤트 사이에는 빈 줄 하나를 둔다.
+- 모든 `data`는 **한 줄짜리 JSON**이다. pretty-print를 하면 여러 줄 `data:`로 쪼개지므로 하지 않는다.
 
 예시
 ```
@@ -261,13 +272,24 @@ data: {"messageId":"m_01HZX..."}
 
 ```
 
-### 5.3 종료 규칙
+### 5.3 종료 규칙과 멱등 처리
+**종료**
 - 정상 종료는 반드시 `done`으로 끝난다. **`done`이나 `error` 없이 연결이 닫히면 프론트는 실패로 처리**하고 재시도 버튼을 보여 준다.
-- 사용자가 세션을 옮기거나 페이지를 떠나면 프론트가 연결을 끊는다. **확인 필요**: 이때 서버가 답변 생성을 계속해 저장할지. 프론트 기본 가정은 "사용자 메시지만 저장하고 미완성 답변은 저장하지 않음"이며, 프론트는 끊은 뒤 메시지 이력을 다시 조회한다.
+- 사용자가 세션을 옮기거나 페이지를 떠나면 프론트가 연결을 끊는다. **서버는 연결 끊김을 감지하면 답변 생성을 취소하고, 미완성 답변은 저장하지 않는다.** 사용자 메시지는 저장된 상태로 둔다. 프론트는 끊은 뒤 메시지 이력을 다시 조회한다.
 - 서버 타임아웃은 RAG 응답 시간보다 충분히 길어야 한다(R4).
 
+**`clientMessageId` 멱등 처리** — 키의 유일성 범위는 **세션 단위**다(`sessionId` + `clientMessageId`).
+
+| 서버 상태 | 같은 `clientMessageId`로 요청이 다시 왔을 때 |
+|---|---|
+| 처음 보는 키 | 사용자 메시지를 저장하고 답변을 생성한다 |
+| 사용자 메시지만 있고 답변이 없음(이전 생성이 실패하거나 취소됨) | 사용자 메시지를 **다시 저장하지 않고** 답변만 새로 생성한다 |
+| 답변 생성이 진행 중 | `409 STREAM_IN_PROGRESS` (JSON) |
+| 완료된 답변이 이미 있음(클라이언트가 `done`만 못 받은 경우) | **새로 생성하지 않는다.** 저장된 답변 전체를 `token` 1개로 보낸 뒤 `policies`, 기존 `messageId`의 `done`을 보낸다 |
+| 키는 같은데 `content`가 다름 | `409 IDEMPOTENCY_CONFLICT` (JSON) |
+
 ### 5.4 검증용 더미 엔드포인트 (R2)
-`POST /api/health/stream` — 실제 채팅 경로가 Vercel 프록시를 거쳐도 스트리밍이 유지되는지 확인하는 용도. 검증이 끝나면 삭제해도 된다.
+`POST /api/health/stream` — 실제 채팅 경로가 Vercel 프록시를 거쳐도 스트리밍이 유지되는지 확인하는 용도. 요청을 그대로 되돌려주고 오래 연결을 붙잡는 엔드포인트라 남용될 수 있으므로, **중간시연(프로덕션) 전에 반드시 제거한다.**
 
 동작
 1. 요청 본문(JSON)과 `X-Client-Id` 헤더를 첫 이벤트에 그대로 담아 돌려준다: `event: echo` / `data: {"clientId":"...","body":{...}}`
@@ -286,10 +308,20 @@ data: {"messageId":"m_01HZX..."}
 |---|---|---|
 | Q1 | 카테고리 '금융' vs '취업' | 5개(§2.1)로 통일 |
 | Q2 | 연소득 입력 방식 | 숫자(만원) |
-| Q3 | 연결이 끊겼을 때 답변 저장 여부 | 미완성 답변은 저장 안 함 |
+| Q3 | 연결이 끊겼을 때 답변 저장 여부 | 서버도 생성을 취소하고 미완성 답변은 저장 안 함(§5.3) |
 | Q4 | PDF 생성 시간이 길 때 | 10초 이내면 동기, 넘으면 비동기 전환 |
 | Q5 | 세션 제목 생성 주체 | 서버가 생성 |
 | Q6 | 세션 삭제·이름 변경 | 이번 범위 밖(필요하면 추가) |
 
 ## 변경 이력
 - v0.1 (2026-10-17): 최초 제안
+- v0.2 (2026-10-17): 코드 리뷰 반영
+  - `clientMessageId` 멱등 처리 규칙을 상태별 표로 확정
+  - 연결이 끊기면 서버도 생성 취소
+  - `Message.clientMessageId` 추가
+  - 요청 빈도 제한(R8, 429)과 PDF 만료·민감정보(R9) 추가
+  - `VALIDATION_FAILED`의 `details`, 형식을 따르지 않는 오류 응답 안내 추가
+  - SSE 줄바꿈과 한 줄 JSON 규칙, 스트림 중 오류 코드 명시
+  - 가이드 생성 응답을 `201`로 변경
+  - `applyStart: null`의 의미 정의
+  - 더미 엔드포인트는 시연 전 제거 필수로 변경

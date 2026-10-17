@@ -23,10 +23,21 @@
 - **Vite 8 유지**: `@tailwindcss/vite` 4.3, `vitest` 5.0, `msw` 3.0이 모두 vite 8.3.4를 공유하고 ERESOLVE가 없었다. Vite 7로 내리지 않는다.
 - **린터**: Vite 템플릿 기본값인 oxlint를 쓴다(계획 초안의 ESLint/Prettier 대신).
 - **Tailwind**: v4 방식(`@tailwindcss/vite` 플러그인 + CSS `@import 'tailwindcss'`). 빌드 시에만 쓰므로 devDependencies에 둔다. 별도 `tailwind.config` 없음.
-- **환경변수**: `VITE_API_BASE`(기본 `/api`), `VITE_MOCK_FEATURES`(기능 단위 mock), `VITE_DEV_API_TARGET`(개발 프록시 대상, `loadEnv`로 config에서만 읽어 번들에 들어가지 않음). 각자 `.env.example`을 `.env.local`로 복사해 쓴다.
-- **개발 프록시**: `VITE_DEV_API_TARGET`이 없으면 프록시를 설정하지 않는다(mock만으로 개발 가능).
+- **환경변수**: `VITE_API_BASE`(기본 `/api`), `VITE_MOCK_FEATURES`(기능 단위 mock), `DEV_API_TARGET`(개발 프록시 대상). 각자 `.env.example`을 `.env.local`로 복사해 쓴다.
+- **`DEV_API_TARGET`에 `VITE_` 접두사를 붙이지 않는다**: 계획에는 `VITE_DEV_API_TARGET`이었으나 리뷰에서 바꿨다. `VITE_` 변수는 개발 중 `import.meta.env`에 노출되고, 코드가 `import.meta.env`를 통째로 참조하면 번들에도 들어갈 수 있다. `loadEnv(mode, cwd, '')`는 접두사 없는 변수도 읽는다.
+- **개발 프록시**: `DEV_API_TARGET`이 없으면 프록시를 설정하지 않는다(mock만으로 개발 가능). `.env.example`에서는 이 줄을 주석으로 둔다. 플레이스홀더가 그대로 복사되면 프록시가 잘못된 주소로 켜지기 때문이다.
+- **커버리지 임계값의 한계**: include 대상 파일이 아직 없으면 0/0으로 통과한다. Step 7에서 6개 파일이 리포트에 모두 나오는지 직접 확인한다.
 - **테스트 구성**: `vitest.config.ts`를 Vite 설정과 분리했다(Tailwind 플러그인이 테스트에 필요 없음). 기본 환경은 jsdom. 커버리지 대상은 계획 AC-20의 6개 파일로 한정하고 lines 80%를 임계값으로 강제한다.
 - **스모크 테스트**: `App.test.tsx` 1개로 jsdom, Testing Library, jest-dom 연결을 확인한다.
+
+## 2026-10-17 — API 계약 초안 v0.2
+- **멱등 재시도**: `sessionId + clientMessageId` 단위로 처리한다. 상태별 서버 동작(답변만 재생성 / 409 생성 중 / 완료 답변 재전송 / 본문이 다르면 409)을 계약 §5.3 표로 확정했다.
+- **연결 끊김**: 서버도 생성을 취소하고 미완성 답변은 저장하지 않는다. 프론트는 끊은 뒤 메시지 이력을 다시 조회한다.
+- **`Message` 타입**: `policies`는 계획 초안의 선택 필드(`policies?`) 대신 계약서 기준 `PolicySummary[] | null`로 통일한다. user 메시지에 `clientMessageId`를 추가해 낙관적으로 붙인 말풍선과 서버 이력을 맞춘다.
+- **남용 방지**: 익명 ID와 공개 IP 구조라 LLM 엔드포인트가 남용될 수 있다. 백엔드에 IP·clientId 단위 rate limit(429)을 요청했다(R8).
+- **민감정보**: 프로필의 장애·수급 여부가 PDF에 들어갈 수 있어 presigned URL 만료를 10분 이하로 요청했다(R9).
+- **XSS 원칙**: `X-Client-Id`가 localStorage에 있고 답변은 LLM이 생성한 마크다운이다. `react-markdown`에 `rehype-raw`를 쓰지 않고 `dangerouslySetInnerHTML`도 쓰지 않는다.
+- **오류 응답**: JSON 오류 형식을 따르지 않는 응답(Spring 기본 오류, Vercel 502·504 HTML)이 올 수 있다. `apiFetch`는 `content-type`을 보고 JSON이 아니면 상태 코드만으로 처리한다.
 
 ## 가정 (백엔드 확인 필요)
 - Spring 서버 Elastic IP와 포트 미정 → `vercel.json` 미작성.
