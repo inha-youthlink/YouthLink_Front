@@ -1,12 +1,6 @@
-/* 전역 기본 스타일 */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+/* 전역 기본 스타일: Tailwind 진입점 */
+@import 'tailwindcss';
 
-body {
-  margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
-  -webkit-font-smoothing: antialiased;
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
 }
