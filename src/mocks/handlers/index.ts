@@ -1,0 +1,18 @@
+// 기능 키별 mock 핸들러 묶음. VITE_MOCK_FEATURES로 골라 등록한다
+import type { HttpHandler } from 'msw'
+import type { MockFeature } from '../features'
+import { chatHandlers } from './chat'
+import { guideHandlers } from './guides'
+import { policyHandlers } from './policies'
+import { scrapHandlers } from './scraps'
+import { sessionHandlers } from './sessions'
+import { summaryHandlers } from './summary'
+
+export const handlersByFeature: Record<MockFeature, HttpHandler[]> = {
+  sessions: sessionHandlers,
+  chat: chatHandlers,
+  policies: policyHandlers,
+  summary: summaryHandlers,
+  guides: guideHandlers,
+  scraps: scrapHandlers,
+}
