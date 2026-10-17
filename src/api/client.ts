@@ -75,8 +75,12 @@ export async function apiFetch<T>(path: string, init?: ApiRequestInit): Promise<
   const res = await apiRequest(path, init)
   if (res.status === 204) return undefined as T
   // 개발 서버는 프록시가 없을 때 /api 요청에도 index.html을 200으로 줄 수 있다
-  if (!isJson(res)) {
-    throw new ApiError(res.status, 'UNEXPECTED_RESPONSE', '서버 응답 형식이 올바르지 않습니다.')
+  const unexpected = () => new ApiError(res.status, 'UNEXPECTED_RESPONSE', '서버 응답 형식이 올바르지 않습니다.')
+  if (!isJson(res)) throw unexpected()
+  try {
+    return (await res.json()) as T
+  } catch {
+    // content-type은 JSON인데 본문이 비었거나 잘린 경우
+    throw unexpected()
   }
-  return (await res.json()) as T
 }

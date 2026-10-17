@@ -2,7 +2,7 @@
 // SSE 파서(parseSSE)와 채팅 스트림(streamChat)의 와이어 형식 처리를 검증한다
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './client'
-import { parseSSE, StreamIncompleteError, streamChat } from './sse'
+import { MAX_SSE_EVENT_BYTES, parseSSE, StreamIncompleteError, streamChat } from './sse'
 import type { ChatStreamEvent } from './types'
 
 const encoder = new TextEncoder()
@@ -93,6 +93,27 @@ describe('parseSSE', () => {
     const events = await collect(parseSSE(streamOf(['event:token\ndata:"a"\n\nevent: empty\n\n'])))
 
     expect(events).toEqual([{ event: 'token', data: '"a"' }])
+  })
+
+  it('개행 없이 상한을 넘는 데이터가 오면 STREAM_TOO_LARGE로 끊는다', async () => {
+    const onCancel = vi.fn()
+    const huge = 'x'.repeat(MAX_SSE_EVENT_BYTES)
+    const body = streamOf(['data: ', huge, huge], onCancel)
+
+    const error = await collect(parseSSE(body)).catch((e: unknown) => e)
+
+    expect(error).toMatchObject({ code: 'STREAM_TOO_LARGE' })
+    expect(onCancel).toHaveBeenCalled()
+  })
+
+  it('빈 줄 없이 data 줄이 쌓여 상한을 넘어도 끊는다', async () => {
+    const line = `data: ${'x'.repeat(1024)}\n`
+
+    const error = await collect(
+      parseSSE(streamOf(Array.from({ length: MAX_SSE_EVENT_BYTES / 1024 + 1 }, () => line))),
+    ).catch((e: unknown) => e)
+
+    expect(error).toMatchObject({ code: 'STREAM_TOO_LARGE' })
   })
 
   it('소비를 중간에 멈추면 스트림을 cancel한다', async () => {
@@ -254,6 +275,20 @@ describe('streamChat', () => {
 
     const error = await collect(streamChat('s1', request)).catch((e: unknown) => e)
 
+    expect(error).toMatchObject({ code: 'INVALID_STREAM_DATA' })
+  })
+
+  it.each([
+    ['policies가 배열이 아님', 'event: policies\ndata: {"id":"P1"}\n\n'],
+    ['done이 null', 'event: done\ndata: null\n\n'],
+    ['done에 messageId 없음', 'event: done\ndata: {}\n\n'],
+    ['error 형식이 아님', 'event: error\ndata: "실패"\n\n'],
+  ])('%s이면 INVALID_STREAM_DATA를 던진다', async (_label, chunk) => {
+    fetchMock.mockResolvedValue(sseResponse([chunk]))
+
+    const error = await collect(streamChat('s1', request)).catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ code: 'INVALID_STREAM_DATA' })
   })
 

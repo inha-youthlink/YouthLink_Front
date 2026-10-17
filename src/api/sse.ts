@@ -15,12 +15,20 @@ export class StreamIncompleteError extends Error {
   }
 }
 
+/** 이벤트 하나(또는 개행 없는 한 줄)의 최대 크기. 오작동하는 서버·프록시로 탭이 멈추지 않게 한다 */
+export const MAX_SSE_EVENT_BYTES = 1024 * 1024
+
+function tooLarge(): ApiError {
+  return new ApiError(200, 'STREAM_TOO_LARGE', '답변 데이터가 너무 커서 받지 못했습니다.')
+}
+
 export async function* parseSSE(body: ReadableStream<Uint8Array>): AsyncGenerator<SSEMessage> {
   const reader = body.getReader()
   const decoder = new TextDecoder('utf-8')
   let buffer = ''
   let event = ''
   let data: string[] = []
+  let dataSize = 0
 
   // 한 줄을 처리하고, 빈 줄로 이벤트가 끝나면 그 이벤트를 돌려준다
   const handleLine = (line: string): SSEMessage | null => {
@@ -28,6 +36,7 @@ export async function* parseSSE(body: ReadableStream<Uint8Array>): AsyncGenerato
       const message = data.length > 0 ? { event: event || 'message', data: data.join('\n') } : null
       event = ''
       data = []
+      dataSize = 0
       return message
     }
     if (line.startsWith(':')) return null
@@ -38,7 +47,11 @@ export async function* parseSSE(body: ReadableStream<Uint8Array>): AsyncGenerato
     if (value.startsWith(' ')) value = value.slice(1)
 
     if (field === 'event') event = value
-    else if (field === 'data') data.push(value)
+    else if (field === 'data') {
+      dataSize += value.length
+      if (dataSize > MAX_SSE_EVENT_BYTES) throw tooLarge()
+      data.push(value)
+    }
     return null
   }
 
@@ -54,6 +67,7 @@ export async function* parseSSE(body: ReadableStream<Uint8Array>): AsyncGenerato
       const lines = text.replace(/\r\n?/g, '\n').split('\n')
       const rest = done ? '' : lines.pop()!
       buffer = holdCR ? `${rest}\r` : rest
+      if (buffer.length > MAX_SSE_EVENT_BYTES) throw tooLarge()
 
       for (const line of lines) {
         const message = handleLine(line)
@@ -72,13 +86,33 @@ export async function* parseSSE(body: ReadableStream<Uint8Array>): AsyncGenerato
   }
 }
 
-function parseData<T>(data: string): T {
-  try {
-    return JSON.parse(data) as T
-  } catch {
-    throw new ApiError(200, 'INVALID_STREAM_DATA', '답변 데이터를 해석하지 못했습니다.')
-  }
+function invalidData(): ApiError {
+  return new ApiError(200, 'INVALID_STREAM_DATA', '답변 데이터를 해석하지 못했습니다.')
 }
+
+/** JSON을 해석하고 형태가 기대와 다르면 INVALID_STREAM_DATA를 던진다 */
+function parseData<T>(data: string, isValid: (value: unknown) => value is T): T {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(data)
+  } catch {
+    throw invalidData()
+  }
+  if (!isValid(parsed)) throw invalidData()
+  return parsed
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+const isPolicyList = (value: unknown): value is PolicySummary[] => Array.isArray(value)
+
+const isDone = (value: unknown): value is { messageId: string } =>
+  isRecord(value) && typeof value.messageId === 'string'
+
+const isStreamError = (value: unknown): value is { code: string; message: string } =>
+  isRecord(value) && typeof value.code === 'string' && typeof value.message === 'string'
 
 function parseToken(data: string): string {
   // 백엔드가 JSON 문자열로 직렬화하지 않았을 때를 대비해 원문으로 폴백한다
@@ -113,13 +147,13 @@ export async function* streamChat(
         yield { type: 'token', text: parseToken(data) }
         break
       case 'policies':
-        yield { type: 'policies', policies: parseData<PolicySummary[]>(data) }
+        yield { type: 'policies', policies: parseData(data, isPolicyList) }
         break
       case 'done':
-        yield { type: 'done', messageId: parseData<{ messageId: string }>(data).messageId }
+        yield { type: 'done', messageId: parseData(data, isDone).messageId }
         return
       case 'error': {
-        const { code, message } = parseData<{ code: string; message: string }>(data)
+        const { code, message } = parseData(data, isStreamError)
         yield { type: 'error', code, message }
         return
       }

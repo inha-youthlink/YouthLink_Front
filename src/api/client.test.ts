@@ -81,6 +81,17 @@ describe('apiFetch', () => {
     expect(error).toMatchObject({ status: 200, code: 'UNEXPECTED_RESPONSE' })
   })
 
+  it('JSON이라고 했지만 본문이 깨져 있으면 UNEXPECTED_RESPONSE', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('{"id":', { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    )
+
+    const error = await apiFetch('/sessions').catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 200, code: 'UNEXPECTED_RESPONSE' })
+  })
+
   it('에러 JSON은 code, message, details를 그대로 담는다', async () => {
     const details = [{ field: 'profile.age', reason: '15~39 사이여야 합니다.' }]
     fetchMock.mockResolvedValue(
