@@ -9,10 +9,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
-    server: env.VITE_DEV_API_TARGET
+    server: env.DEV_API_TARGET
       ? {
           proxy: {
-            '/api': { target: env.VITE_DEV_API_TARGET, changeOrigin: true },
+            '/api': { target: env.DEV_API_TARGET, changeOrigin: true },
           },
         }
       : undefined,
