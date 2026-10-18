@@ -1,6 +1,6 @@
 // /chat/:sessionId 화면: 세션과 메시지를 조회하고, 없는 세션이면 처음 화면으로 보낸다
 import { useEffect, useRef } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import type { Message, PolicySummary } from '../../api/types'
 import { useChatStream } from '../../features/chat/hooks/useChatStream'
@@ -39,6 +39,8 @@ function ChatView({ sessionId }: { sessionId: string }) {
   const session = useSession(sessionId)
   const messages = useMessages(sessionId)
   const chat = useChatStream(sessionId)
+  // 새 채팅 모달에서 막 만든 대화로 왔을 때만 입력창에 포커스를 준다(NewChatModal의 navigate state)
+  const shouldFocusInput = (useLocation().state as { focusInput?: boolean } | null)?.focusInput === true
 
   if (isNotFound(session.error) || isNotFound(messages.error)) return <SessionNotFound />
   if (session.isPending) return <Skeleton label="대화를 불러오는 중…" className={CONTENT_SKELETON_CLASS} />
@@ -66,7 +68,7 @@ function ChatView({ sessionId }: { sessionId: string }) {
           hasMessages={Boolean(messages.data?.length)}
           guidePolicies={lastReferencedPolicies(messages.data)}
         />
-        <ChatInput status={chat.status} onSend={chat.send} onStop={chat.stop} />
+        <ChatInput status={chat.status} onSend={chat.send} onStop={chat.stop} autoFocus={shouldFocusInput} />
       </div>
     </>
   )

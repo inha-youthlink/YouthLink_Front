@@ -9,9 +9,11 @@ interface ChatInputProps {
   /** 보냈으면 true. 입력창은 그때만 비운다 */
   onSend: (content: string) => boolean
   onStop: () => void
+  /** 처음 그릴 때 입력창에 포커스를 줄지(새 채팅을 막 만든 경우) */
+  autoFocus?: boolean
 }
 
-export function ChatInput({ status, onSend, onStop }: ChatInputProps) {
+export function ChatInput({ status, onSend, onStop, autoFocus = false }: ChatInputProps) {
   const [value, setValue] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const inputId = useId()
@@ -53,6 +55,7 @@ export function ChatInput({ status, onSend, onStop }: ChatInputProps) {
       <textarea
         id={inputId}
         ref={textareaRef}
+        autoFocus={autoFocus}
         rows={1}
         value={value}
         onChange={(event) => setValue(event.target.value)}

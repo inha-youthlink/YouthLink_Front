@@ -65,6 +65,8 @@ describe('NewChatModal', () => {
     expect(await screen.findByRole('list', { name: '대화 조건' })).toHaveTextContent(/서울.*주거.*20대/)
     expect(router.state.location.pathname).toMatch(/^\/chat\/mock-session-/)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // 연 버튼이 화면 전환으로 사라지므로 포커스를 질문 입력창으로 옮겨 바로 물어볼 수 있게 한다
+    expect(screen.getByRole('textbox', { name: '질문 입력' })).toHaveFocus()
   })
 
   it('생성에 실패하면 서버 메시지를 보여 주고 모달을 유지한다', async () => {

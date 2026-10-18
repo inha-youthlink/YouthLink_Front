@@ -86,7 +86,8 @@ function NewChatForm({ onCreated }: { onCreated: () => void }) {
     createSession.mutate(result.data, {
       onSuccess: (session) => {
         onCreated()
-        navigate(`/chat/${encodeURIComponent(session.id)}`)
+        // 모달을 연 버튼이 화면 전환으로 사라질 수 있어, 도착한 화면이 질문 입력창에 포커스를 주게 한다
+        navigate(`/chat/${encodeURIComponent(session.id)}`, { state: { focusInput: true } })
       },
     })
   }
