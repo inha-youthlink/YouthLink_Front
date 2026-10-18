@@ -1,6 +1,7 @@
-// 정책 요약 카드: 정책명, 분류 태그, 신청기간과 D-day(7일 이하 강조)
+// 정책 요약 카드: 정책명, 분류 태그, 신청기간과 D-day(7일 이하 강조), 스크랩 토글과 상세보기
 import type { PolicySummary } from '../../../api/types'
 import { formatApplyPeriod, getDday } from '../../../shared/lib/dday'
+import { ScrapToggle } from '../../scrap/ui/ScrapToggle'
 import { ddayClass, policyCategoryLabel, policyRegionLabel } from '../model/labels'
 
 interface PolicyCardProps {
@@ -26,8 +27,9 @@ export function PolicyCard({ policy, onOpenDetail }: PolicyCardProps) {
         {/* 좁은 화면에서 'D-'와 숫자가 줄바꿈으로 갈라지지 않게 한다 */}
         {dday.label && <span className={`ml-2 whitespace-nowrap ${ddayClass(dday)}`}>{dday.label}</span>}
       </p>
-      {onOpenDetail && (
-        <div className="mt-2 text-right">
+      <div className="mt-2 flex items-center justify-end gap-3">
+        <ScrapToggle policy={policy} />
+        {onOpenDetail && (
           <button
             type="button"
             onClick={() => onOpenDetail(policy.id)}
@@ -35,8 +37,8 @@ export function PolicyCard({ policy, onOpenDetail }: PolicyCardProps) {
           >
             상세보기
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </article>
   )
 }

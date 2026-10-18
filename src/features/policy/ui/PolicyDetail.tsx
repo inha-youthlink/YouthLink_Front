@@ -7,6 +7,7 @@ import { toSafeUrl } from '../../../shared/lib/safeUrl'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { CloseIcon } from '../../../shared/ui/icons'
 import { useUiStore } from '../../../shared/ui/uiStore'
+import { ScrapToggle } from '../../scrap/ui/ScrapToggle'
 import { usePolicy } from '../api/queries'
 import { ddayClass, policyCategoryLabel, policyRegionLabel } from '../model/labels'
 
@@ -38,14 +39,17 @@ function PolicyDetailContent({ policyId, titleId, onClose }: ContentProps) {
         <h2 id={titleId} className="text-lg font-semibold text-slate-900">
           {policy.data?.title ?? '정책 상세'}
         </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="정책 상세 닫기"
-          className="shrink-0 rounded-md p-1 text-slate-500 hover:bg-slate-100"
-        >
-          <CloseIcon />
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          {policy.data && <ScrapToggle policy={policy.data} />}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="정책 상세 닫기"
+            className="rounded-md p-1 text-slate-500 hover:bg-slate-100"
+          >
+            <CloseIcon />
+          </button>
+        </div>
       </div>
       {policy.isPending ? (
         <p className="text-sm text-slate-500">불러오는 중…</p>

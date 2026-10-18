@@ -62,3 +62,12 @@ export function MoreIcon(props: SVGProps<SVGSVGElement>) {
     </Icon>
   )
 }
+
+/** filled면 안을 채운 북마크(스크랩한 상태) */
+export function BookmarkIcon({ filled = false, ...props }: SVGProps<SVGSVGElement> & { filled?: boolean }) {
+  return (
+    <Icon fill={filled ? 'currentColor' : 'none'} {...props}>
+      <path d="M6 4h12v17l-6-4-6 4z" />
+    </Icon>
+  )
+}

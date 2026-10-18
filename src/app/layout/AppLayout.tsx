@@ -3,6 +3,7 @@ import { useEffect, useId } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { PolicyDetail } from '../../features/policy/ui/PolicyDetail'
 import { PolicySearchModal } from '../../features/policy/ui/PolicySearchModal'
+import { useUrgentScrapToast } from '../../features/scrap/hooks/useUrgentScrapToast'
 import { NewChatModal } from '../../features/session/ui/NewChatModal'
 import { Dialog } from '../../shared/ui/Dialog'
 import { CloseIcon, MenuIcon } from '../../shared/ui/icons'
@@ -17,6 +18,8 @@ export function AppLayout() {
   const closeOverlays = useUiStore((state) => state.closeOverlays)
   const location = useLocation()
   const drawerTitleId = useId()
+  // 사이드바는 화면 크기에 따라 두 번 렌더링되므로 진입 안내는 레이아웃에서 한 번만 건다
+  useUrgentScrapToast()
 
   // 드로어에서 링크를 누르면 닫는다. 지금 보고 있는 대화를 다시 눌러도 key는 새로 생기므로 pathname 대신 key를 본다.
   // 뒤로가기 등으로 화면이 바뀌면 이전 화면 기준으로 연 검색·상세도 함께 닫는다

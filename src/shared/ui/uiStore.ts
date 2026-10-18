@@ -31,8 +31,9 @@ export const useUiStore = create<UiState>()((set) => ({
   closeNewChat: () => set({ isNewChatOpen: false }),
   openPolicySearch: () => set({ isPolicySearchOpen: true, isDrawerOpen: false }),
   closePolicySearch: () => set({ isPolicySearchOpen: false }),
-  // 검색 결과에서 열면 검색 모달 위에 겹친다. 닫으면 검색 결과로 돌아간다
-  openPolicyDetail: (policyId) => set({ detailPolicyId: policyId }),
+  // 검색 결과에서 열면 검색 모달 위에 겹친다. 닫으면 검색 결과로 돌아간다.
+  // 사이드바 스크랩(모바일 드로어)에서 열면 드로어는 닫는다
+  openPolicyDetail: (policyId) => set({ detailPolicyId: policyId, isDrawerOpen: false }),
   closePolicyDetail: () => set({ detailPolicyId: null }),
   closeOverlays: () => set({ isDrawerOpen: false, isPolicySearchOpen: false, detailPolicyId: null }),
 }))
