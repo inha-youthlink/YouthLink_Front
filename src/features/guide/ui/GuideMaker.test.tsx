@@ -62,7 +62,8 @@ describe('신청 가이드 PDF', () => {
       http.post(GUIDES_URL, async ({ request }) => {
         requested = await request.json()
         return HttpResponse.json(
-          { policyId: DEPOSIT_LOAN.id, pdfUrl: PDF_URL, expiresAt: '2026-10-18T18:10:00+09:00' },
+          // 실행 시각에 따라 만료로 바뀌지 않게 먼 미래 시각을 쓴다
+          { policyId: DEPOSIT_LOAN.id, pdfUrl: PDF_URL, expiresAt: '2099-10-18T18:10:00+09:00' },
           { status: 201 },
         )
       }),
@@ -164,7 +165,7 @@ describe('신청 가이드 PDF', () => {
     server.use(
       http.post(GUIDES_URL, () =>
         HttpResponse.json(
-          { policyId: MONTHLY_RENT.id, pdfUrl: 'javascript:alert(1)', expiresAt: '2026-10-18T18:10:00+09:00' },
+          { policyId: MONTHLY_RENT.id, pdfUrl: 'javascript:alert(1)', expiresAt: '2099-10-18T18:10:00+09:00' },
           { status: 201 },
         ),
       ),
