@@ -23,7 +23,7 @@ export function setupMockApi(): void {
   beforeEach(() => {
     // mock 저장소는 X-Client-Id별로 나뉘므로 새 ID면 이전 테스트의 세션이 보이지 않는다
     resetClientId()
-    useUiStore.setState({ isDrawerOpen: false, isNewChatOpen: false })
+    useUiStore.setState({ isDrawerOpen: false, isNewChatOpen: false, isPolicySearchOpen: false, detailPolicyId: null })
     useToastStore.setState({ toasts: [] })
   })
   afterEach(() => server.resetHandlers())

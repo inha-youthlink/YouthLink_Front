@@ -4,6 +4,7 @@ import { useId, useState } from 'react'
 import { ApiError } from '../../../api/client'
 import { createSummary, listRecommendations } from '../../../api/endpoints/summary'
 import { CloseIcon } from '../../../shared/ui/icons'
+import { useUiStore } from '../../../shared/ui/uiStore'
 import { PolicyCard } from '../../policy/ui/PolicyCard'
 
 type Panel = 'summary' | 'recommendations'
@@ -23,6 +24,7 @@ interface QuickActionsProps {
 }
 
 export function QuickActions({ sessionId, hasMessages }: QuickActionsProps) {
+  const openPolicyDetail = useUiStore((state) => state.openPolicyDetail)
   const [panel, setPanel] = useState<Panel | null>(null)
   const titleId = useId()
   // 누를 때마다 최신 내용으로 다시 받으므로 캐시하지 않는 mutation으로 둔다
@@ -76,7 +78,7 @@ export function QuickActions({ sessionId, hasMessages }: QuickActionsProps) {
               <ul className="grid gap-2">
                 {recommendations.data.map((policy) => (
                   <li key={policy.id}>
-                    <PolicyCard policy={policy} />
+                    <PolicyCard policy={policy} onOpenDetail={openPolicyDetail} />
                   </li>
                 ))}
               </ul>

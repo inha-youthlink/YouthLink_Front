@@ -1,6 +1,8 @@
 // 앱 공통 레이아웃: md 이상은 고정 사이드바, 미만은 상단바 + 햄버거 드로어
 import { useEffect, useId } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
+import { PolicyDetail } from '../../features/policy/ui/PolicyDetail'
+import { PolicySearchModal } from '../../features/policy/ui/PolicySearchModal'
 import { NewChatModal } from '../../features/session/ui/NewChatModal'
 import { Dialog } from '../../shared/ui/Dialog'
 import { CloseIcon, MenuIcon } from '../../shared/ui/icons'
@@ -12,13 +14,15 @@ export function AppLayout() {
   const isDrawerOpen = useUiStore((state) => state.isDrawerOpen)
   const openDrawer = useUiStore((state) => state.openDrawer)
   const closeDrawer = useUiStore((state) => state.closeDrawer)
+  const closeOverlays = useUiStore((state) => state.closeOverlays)
   const location = useLocation()
   const drawerTitleId = useId()
 
-  // 드로어에서 링크를 누르면 닫는다. 지금 보고 있는 대화를 다시 눌러도 key는 새로 생기므로 pathname 대신 key를 본다
+  // 드로어에서 링크를 누르면 닫는다. 지금 보고 있는 대화를 다시 눌러도 key는 새로 생기므로 pathname 대신 key를 본다.
+  // 뒤로가기 등으로 화면이 바뀌면 이전 화면 기준으로 연 검색·상세도 함께 닫는다
   useEffect(() => {
-    closeDrawer()
-  }, [location.key, closeDrawer])
+    closeOverlays()
+  }, [location.key, closeOverlays])
 
   return (
     <div className="flex h-dvh overflow-hidden bg-white text-slate-900">
@@ -62,6 +66,9 @@ export function AppLayout() {
       </Dialog>
 
       <NewChatModal />
+      <PolicySearchModal />
+      {/* 검색 결과에서 연 상세가 검색 모달 위에 오도록 뒤에 둔다 */}
+      <PolicyDetail />
       <Toaster />
     </div>
   )

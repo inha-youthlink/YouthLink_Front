@@ -2,6 +2,7 @@
 import { memo, useLayoutEffect, useRef } from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import type { Message, PolicySummary } from '../../../api/types'
+import { useUiStore } from '../../../shared/ui/uiStore'
 import { PolicyCard } from '../../policy/ui/PolicyCard'
 import type { ChatDraft, ChatStreamStatus } from '../hooks/useChatStream'
 
@@ -109,6 +110,7 @@ const AssistantMessage = memo(function AssistantMessage({
   policies,
   isStreaming = false,
 }: AssistantMessageProps) {
+  const openPolicyDetail = useUiStore((state) => state.openPolicyDetail)
   return (
     <div className="max-w-full">
       <p className="mb-1 text-sm font-semibold text-slate-900">YouthLink</p>
@@ -126,7 +128,7 @@ const AssistantMessage = memo(function AssistantMessage({
         <ul aria-label="참조 정책" className="mt-3 grid max-w-xl gap-2">
           {policies.map((policy) => (
             <li key={policy.id}>
-              <PolicyCard policy={policy} />
+              <PolicyCard policy={policy} onOpenDetail={openPolicyDetail} />
             </li>
           ))}
         </ul>

@@ -1,0 +1,261 @@
+// 정책 검색·상세 통합 테스트: 사이드바에서 열기, 세션 조건 미리 선택, 결과·빈 결과·오류·재검색, 상세 모달과 원문 링크
+import { screen, waitFor, within } from '@testing-library/react'
+import type { UserEvent } from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { describe, expect, it } from 'vitest'
+import { createSession } from '../../../api/endpoints/sessions'
+import type { ChatSession } from '../../../api/types'
+import { renderApp, server, setupMockApi } from '../../../test/renderApp'
+
+setupMockApi()
+
+const POLICIES_URL = 'http://localhost/api/policies'
+const POLICY_URL = 'http://localhost/api/policies/:policyId'
+// mock은 토큰을 30ms 간격으로 보내므로 답변 전체를 기다릴 때는 기본값(1초)보다 길게 잡는다
+const STREAM_DONE = { timeout: 5000 }
+
+function createHousingSession(): Promise<ChatSession> {
+  return createSession({
+    category: 'HOUSING',
+    profile: {
+      region: 'SEOUL',
+      maritalStatus: 'SINGLE',
+      age: 24,
+      annualIncome: 2400,
+      education: 'COLLEGE_ENROLLED',
+      major: 'ENGINEERING',
+      employmentStatus: 'UNEMPLOYED',
+      specialField: 'NONE',
+    },
+  })
+}
+
+/** 정책 검색 요청의 쿼리스트링을 모은다. 테스트가 실패해도 리스너가 다음 테스트로 새지 않게 finally로 뗀다 */
+async function withPolicyRequests(run: (queries: URLSearchParams[]) => Promise<void>) {
+  const queries: URLSearchParams[] = []
+  const listener = ({ request }: { request: Request }) => {
+    const url = new URL(request.url)
+    if (url.pathname === '/api/policies') queries.push(url.searchParams)
+  }
+  server.events.on('request:start', listener)
+  try {
+    await run(queries)
+  } finally {
+    server.events.removeListener('request:start', listener)
+  }
+}
+
+async function openSearch(user: UserEvent) {
+  await user.click(await screen.findByRole('button', { name: '정책 검색' }))
+  return screen.getByRole('dialog', { name: '정책 검색' })
+}
+
+async function expectStatus(container: HTMLElement, text: string) {
+  await waitFor(() => expect(within(container).getByRole('status')).toHaveTextContent(text))
+}
+
+describe('정책 검색', () => {
+  it('처음 화면에서 열면 전체 조건이고, 키워드로 검색하면 결과 카드를 보여 준다', async () => {
+    const { user } = renderApp()
+    const dialog = await openSearch(user)
+    const form = within(dialog)
+
+    expect(form.getByRole('radio', { name: '전체' })).toBeChecked()
+    expect(form.getByLabelText('지역')).toHaveValue('')
+    expect(form.getByRole('status')).toBeEmptyDOMElement()
+
+    await user.type(form.getByRole('searchbox', { name: '검색어' }), '월세')
+    await user.click(form.getByRole('button', { name: '검색하기' }))
+
+    await expectStatus(dialog, '검색 결과 2건')
+    const results = form.getByRole('region', { name: '검색 결과' })
+    expect(within(results).getByRole('article', { name: '청년 월세 한시 특별지원' })).toBeInTheDocument()
+    expect(within(results).getByRole('article', { name: '서울시 청년 월세 지원' })).toBeInTheDocument()
+  })
+
+  it('채팅 화면에서 열면 그 대화의 카테고리와 지역을 미리 고르고, 조건대로 조회한다', async () => {
+    const session = await createHousingSession()
+    const { user } = renderApp(`/chat/${session.id}`)
+    await screen.findByRole('textbox', { name: '질문 입력' })
+
+    await withPolicyRequests(async (queries) => {
+      const dialog = await openSearch(user)
+      const form = within(dialog)
+      expect(form.getByRole('radio', { name: '주거' })).toBeChecked()
+      expect(form.getByLabelText('지역')).toHaveValue('SEOUL')
+
+      await user.click(form.getByRole('button', { name: '검색하기' }))
+      await expectStatus(dialog, '검색 결과')
+
+      expect(Object.fromEntries(queries[0])).toEqual({ category: 'HOUSING', region: 'SEOUL' })
+    })
+  })
+
+  it('같은 조건으로 다시 검색하면 다시 조회한다', async () => {
+    const { user } = renderApp()
+    const dialog = await openSearch(user)
+
+    await withPolicyRequests(async (queries) => {
+      await user.click(within(dialog).getByRole('button', { name: '검색하기' }))
+      await expectStatus(dialog, '검색 결과')
+      await user.click(within(dialog).getByRole('button', { name: '검색하기' }))
+
+      await waitFor(() => expect(queries).toHaveLength(2))
+    })
+  })
+
+  it('결과가 없으면 안내 문구를 보여 준다', async () => {
+    const { user } = renderApp()
+    const dialog = await openSearch(user)
+    const form = within(dialog)
+
+    await user.type(form.getByRole('searchbox', { name: '검색어' }), '없는정책키워드')
+    await user.click(form.getByRole('button', { name: '검색하기' }))
+
+    await expectStatus(dialog, '조건에 맞는 정책이 없어요.')
+    expect(form.queryByRole('article')).not.toBeInTheDocument()
+  })
+
+  it('조회에 실패하면 서버 메시지와 다시 시도 버튼을 보여 준다', async () => {
+    server.use(
+      http.get(POLICIES_URL, () =>
+        HttpResponse.json({ code: 'VALIDATION_ERROR', message: '검색 조건이 올바르지 않습니다.' }, { status: 400 }),
+      ),
+    )
+    const { user } = renderApp()
+    const form = within(await openSearch(user))
+
+    await user.click(form.getByRole('button', { name: '검색하기' }))
+
+    const alert = await form.findByRole('alert')
+    expect(alert).toHaveTextContent('검색 조건이 올바르지 않습니다.')
+    expect(within(alert).getByRole('button', { name: '다시 시도' })).toBeInTheDocument()
+  })
+
+  it('닫았다가 다시 열면 검색어와 결과를 비운다', async () => {
+    const { user } = renderApp()
+    let dialog = await openSearch(user)
+    await user.type(within(dialog).getByRole('searchbox', { name: '검색어' }), '월세')
+    await user.click(within(dialog).getByRole('button', { name: '검색하기' }))
+    await expectStatus(dialog, '검색 결과 2건')
+
+    await user.click(within(dialog).getByRole('button', { name: '정책 검색 닫기' }))
+    dialog = await openSearch(user)
+
+    expect(within(dialog).getByRole('searchbox', { name: '검색어' })).toHaveValue('')
+    expect(within(dialog).queryByRole('article')).not.toBeInTheDocument()
+  })
+
+  it('결과의 상세보기는 검색 위에 상세를 열고, 닫으면 검색 결과와 상세보기 버튼으로 돌아간다', async () => {
+    const { user } = renderApp()
+    const form = within(await openSearch(user))
+    await user.type(form.getByRole('searchbox', { name: '검색어' }), '도약')
+    await user.click(form.getByRole('button', { name: '검색하기' }))
+    const card = await form.findByRole('article', { name: '청년도약계좌' })
+
+    await user.click(within(card).getByRole('button', { name: '상세보기' }))
+
+    const detail = await screen.findByRole('dialog', { name: '청년도약계좌' })
+    expect(within(detail).getByText('지원 대상')).toBeInTheDocument()
+    expect(within(detail).getByText(/개인소득 7,500만 원 이하/)).toBeInTheDocument()
+    expect(within(detail).getByText('주민등록등본')).toBeInTheDocument()
+    const source = within(detail).getByRole('link', { name: /원문 보기/ })
+    expect(source).toHaveAttribute('href', 'https://www.youthcenter.go.kr/')
+    expect(source).toHaveAttribute('target', '_blank')
+    expect(source).toHaveAttribute('rel', 'noopener noreferrer')
+
+    // ESC는 맨 위 다이얼로그(상세)만 닫는다
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: '청년도약계좌' })).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: '정책 검색' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: '상세보기' })).toHaveFocus()
+  })
+
+  it('다른 화면으로 이동하면 열려 있던 검색과 상세를 닫는다', async () => {
+    const { user, router } = renderApp()
+    const form = within(await openSearch(user))
+    await user.click(form.getByRole('button', { name: '검색하기' }))
+    const [card] = await form.findAllByRole('article')
+    await user.click(within(card).getByRole('button', { name: '상세보기' }))
+    expect(screen.getAllByRole('dialog')).toHaveLength(2)
+
+    await router.navigate('/')
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+})
+
+describe('정책 상세', () => {
+  async function openDetailFromSearch(user: UserEvent) {
+    const form = within(await openSearch(user))
+    await user.click(form.getByRole('button', { name: '검색하기' }))
+    const card = await form.findByRole('article', { name: '청년도약계좌' })
+    await user.click(within(card).getByRole('button', { name: '상세보기' }))
+  }
+
+  it('없는 정책이면 찾을 수 없다고 알린다', async () => {
+    server.use(
+      http.get(POLICY_URL, () =>
+        HttpResponse.json({ code: 'POLICY_NOT_FOUND', message: '정책을 찾을 수 없습니다.' }, { status: 404 }),
+      ),
+    )
+    const { user } = renderApp()
+    await openDetailFromSearch(user)
+
+    const detail = screen.getByRole('dialog', { name: '정책 상세' })
+    expect(await within(detail).findByRole('alert')).toHaveTextContent('정책을 찾을 수 없어요.')
+  })
+
+  it('원문 주소가 http(s)가 아니면 링크를 만들지 않고, 서버 텍스트의 HTML은 글자로 보여 준다', async () => {
+    server.use(
+      http.get(POLICY_URL, ({ params }) =>
+        HttpResponse.json({
+          id: String(params.policyId),
+          title: '위험한 링크 정책',
+          category: 'FINANCE',
+          region: 'NATIONWIDE',
+          applyStart: null,
+          applyEnd: null,
+          summary: '<b>굵게</b> 요약',
+          eligibility: '누구나',
+          benefits: '없음',
+          howToApply: '없음',
+          requiredDocuments: [],
+          sourceUrl: 'javascript:alert(1)',
+        }),
+      ),
+    )
+    const { user } = renderApp()
+    await openDetailFromSearch(user)
+
+    const detail = await screen.findByRole('dialog', { name: '위험한 링크 정책' })
+    expect(within(detail).queryByRole('link')).not.toBeInTheDocument()
+    expect(within(detail).getByText('<b>굵게</b> 요약')).toBeInTheDocument()
+    expect(within(detail).getByText('상시 모집', { exact: false })).toBeInTheDocument()
+  })
+
+  it('추천 정책 패널의 카드에서도 상세를 연다', async () => {
+    const session = await createHousingSession()
+    const { user } = renderApp(`/chat/${session.id}`)
+    await user.click(await screen.findByRole('button', { name: '추천 정책' }))
+
+    const panel = await screen.findByRole('region', { name: '추천 정책' })
+    const [card] = await within(panel).findAllByRole('article')
+    await user.click(within(card).getByRole('button', { name: '상세보기' }))
+
+    expect(await screen.findByRole('dialog', { name: card.getAttribute('aria-label') ?? '' })).toBeInTheDocument()
+  })
+
+  it('채팅 답변의 정책 카드에서도 상세를 연다', async () => {
+    const session = await createHousingSession()
+    const { user } = renderApp(`/chat/${session.id}`)
+    await user.type(await screen.findByRole('textbox', { name: '질문 입력' }), '월세 지원{Enter}')
+
+    const cards = await screen.findByRole('list', { name: '참조 정책' }, STREAM_DONE)
+    const [first] = within(cards).getAllByRole('article')
+    await user.click(within(first).getByRole('button', { name: '상세보기' }))
+
+    expect(await screen.findByRole('dialog', { name: first.getAttribute('aria-label') ?? '' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: '보내기' })).toBeInTheDocument(), STREAM_DONE)
+  })
+})

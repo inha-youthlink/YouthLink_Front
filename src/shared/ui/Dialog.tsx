@@ -9,12 +9,19 @@ interface DialogProps {
   labelledBy: string
   /** 설명 요소의 id. alertdialog는 열릴 때 이 내용을 함께 읽힌다 */
   describedBy?: string
-  /** center: 가운데 모달, left: 왼쪽에서 나오는 드로어 */
-  placement?: 'center' | 'left'
+  /** center: 가운데 모달, left: 왼쪽에서 나오는 드로어, sheet: md 미만은 풀스크린이고 이상은 가운데 모달 */
+  placement?: 'center' | 'left' | 'sheet'
   /** 확인 다이얼로그처럼 사용자 응답이 필요한 경우 'alertdialog' */
   role?: 'dialog' | 'alertdialog'
   className?: string
   children: ReactNode
+}
+
+const PLACEMENT_CLASS: Record<NonNullable<DialogProps['placement']>, string> = {
+  center: 'm-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl',
+  left: 'h-full w-72 max-w-[85vw]',
+  sheet:
+    'h-full w-full overflow-y-auto md:m-auto md:h-auto md:max-h-[90dvh] md:w-[calc(100%-2rem)] md:max-w-lg md:rounded-2xl',
 }
 
 export function Dialog({ open, ...props }: DialogProps) {
@@ -34,10 +41,7 @@ function DialogPanel({
   const panelRef = useRef<HTMLDivElement>(null)
   useFocusTrap(panelRef, onClose)
 
-  const layout =
-    placement === 'left'
-      ? 'h-full w-72 max-w-[85vw]'
-      : 'm-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl'
+  const layout = PLACEMENT_CLASS[placement]
 
   return (
     <div className="fixed inset-0 z-40 flex">

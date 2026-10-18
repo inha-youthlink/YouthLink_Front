@@ -8,6 +8,7 @@ import { useUiStore } from '../../shared/ui/uiStore'
 
 export function Sidebar() {
   const openNewChat = useUiStore((state) => state.openNewChat)
+  const openPolicySearch = useUiStore((state) => state.openPolicySearch)
   const recentId = useId()
 
   return (
@@ -17,12 +18,10 @@ export function Sidebar() {
         <img src="/YouthLink_Logo.png" alt="YouthLink 홈" className="h-10 w-40 object-cover" />
       </Link>
 
-      {/* 정책 검색 모달은 Step 5에서 연결한다 */}
       <button
         type="button"
-        disabled
-        title="준비 중입니다"
-        className="flex items-center justify-center gap-1.5 border-b border-slate-200 pb-3 text-sm text-slate-400"
+        onClick={openPolicySearch}
+        className="flex items-center justify-center gap-1.5 border-b border-slate-200 pb-3 text-sm text-slate-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-400"
       >
         <SearchIcon width={16} height={16} />
         정책 검색
