@@ -1,5 +1,5 @@
 // /chat/:sessionId 화면: 세션과 메시지를 조회하고, 없는 세션이면 처음 화면으로 보낸다
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import type { Message, PolicySummary } from '../../api/types'
@@ -22,6 +22,10 @@ function isNotFound(error: Error | null): boolean {
   return error instanceof ApiError && error.status === 404
 }
 
+function hasFocusInputFlag(state: unknown): boolean {
+  return typeof state === 'object' && state !== null && 'focusInput' in state && state.focusInput === true
+}
+
 /** 신청 가이드 대상: 정책을 참조한 마지막 답변의 정책들(계획 Step 6) */
 function lastReferencedPolicies(messages: Message[] | undefined): PolicySummary[] {
   const answer = messages?.findLast((message) => message.role === 'assistant' && message.policies?.length)
@@ -39,8 +43,14 @@ function ChatView({ sessionId }: { sessionId: string }) {
   const session = useSession(sessionId)
   const messages = useMessages(sessionId)
   const chat = useChatStream(sessionId)
-  // 새 채팅 모달에서 막 만든 대화로 왔을 때만 입력창에 포커스를 준다(NewChatModal의 navigate state)
-  const shouldFocusInput = (useLocation().state as { focusInput?: boolean } | null)?.focusInput === true
+  const location = useLocation()
+  const navigate = useNavigate()
+  // 새 채팅 모달에서 막 만든 대화로 왔을 때만 입력창에 포커스를 준다(NewChatModal의 navigate state).
+  // 처음 마운트할 때 한 번만 읽고 기록에서 지워, 뒤로·앞으로 이동이나 새로고침 때 다시 잡지 않게 한다
+  const [shouldFocusInput] = useState(() => hasFocusInputFlag(location.state))
+  useEffect(() => {
+    if (hasFocusInputFlag(location.state)) navigate(location.pathname, { replace: true, state: null })
+  }, [location, navigate])
 
   if (isNotFound(session.error) || isNotFound(messages.error)) return <SessionNotFound />
   if (session.isPending) return <Skeleton label="대화를 불러오는 중…" className={CONTENT_SKELETON_CLASS} />

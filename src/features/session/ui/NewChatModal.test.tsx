@@ -67,6 +67,22 @@ describe('NewChatModal', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     // 연 버튼이 화면 전환으로 사라지므로 포커스를 질문 입력창으로 옮겨 바로 물어볼 수 있게 한다
     expect(screen.getByRole('textbox', { name: '질문 입력' })).toHaveFocus()
+    // 뒤로·앞으로 이동이나 새로고침 때 다시 포커스를 잡지 않도록 표시는 한 번 쓰고 지운다
+    expect(router.state.location.state).toBeNull()
+  })
+
+  it('사이드바에서 연 경우에도 만든 뒤 질문 입력창으로 포커스를 옮긴다', async () => {
+    const { user } = renderApp()
+    // 사이드바 버튼은 화면 전환 뒤에도 남아 있어, 다이얼로그가 닫히며 이 버튼으로 포커스를 되돌리려 한다
+    const [sidebarOpener] = await screen.findAllByRole('button', { name: '새 채팅' })
+    await user.click(sidebarOpener)
+    const dialog = screen.getByRole('dialog', { name: '새 채팅' })
+    await fillAll(user, dialog)
+
+    await user.click(within(dialog).getByRole('button', { name: '대화 시작하기' }))
+
+    await screen.findByRole('list', { name: '대화 조건' })
+    expect(screen.getByRole('textbox', { name: '질문 입력' })).toHaveFocus()
   })
 
   it('생성에 실패하면 서버 메시지를 보여 주고 모달을 유지한다', async () => {
