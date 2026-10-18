@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
+import type { Message, PolicySummary } from '../../api/types'
 import { useChatStream } from '../../features/chat/hooks/useChatStream'
 import { ChatInput } from '../../features/chat/ui/ChatInput'
 import { MessageList } from '../../features/chat/ui/MessageList'
@@ -15,6 +16,12 @@ const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
 
 function isNotFound(error: Error | null): boolean {
   return error instanceof ApiError && error.status === 404
+}
+
+/** 신청 가이드 대상: 정책을 참조한 마지막 답변의 정책들(계획 Step 6) */
+function lastReferencedPolicies(messages: Message[] | undefined): PolicySummary[] {
+  const answer = messages?.findLast((message) => message.role === 'assistant' && message.policies?.length)
+  return answer?.policies ?? []
 }
 
 export function ChatPage() {
@@ -50,7 +57,11 @@ function ChatView({ sessionId }: { sessionId: string }) {
         />
       )}
       <div className="mx-auto w-full max-w-3xl space-y-2 px-4 pt-2 pb-4 md:px-8">
-        <QuickActions sessionId={sessionId} hasMessages={Boolean(messages.data?.length)} />
+        <QuickActions
+          sessionId={sessionId}
+          hasMessages={Boolean(messages.data?.length)}
+          guidePolicies={lastReferencedPolicies(messages.data)}
+        />
         <ChatInput status={chat.status} onSend={chat.send} onStop={chat.stop} />
       </div>
     </>

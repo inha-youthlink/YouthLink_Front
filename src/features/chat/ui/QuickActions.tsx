@@ -1,17 +1,21 @@
-// 빠른 실행: 대화 요약과 세션 기준 추천 정책을 불러와 입력창 위 패널에 보여 준다(신청 가이드 PDF는 Step 6)
+// 빠른 실행: 대화 요약, 세션 기준 추천 정책, 신청 가이드 PDF를 입력창 위 패널에 보여 준다
 import { useMutation } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { ApiError } from '../../../api/client'
 import { createSummary, listRecommendations } from '../../../api/endpoints/summary'
+import type { PolicySummary } from '../../../api/types'
 import { CloseIcon } from '../../../shared/ui/icons'
 import { useUiStore } from '../../../shared/ui/uiStore'
+import { useCreateGuide } from '../../guide/api/useCreateGuide'
+import { GuideMaker } from '../../guide/ui/GuideMaker'
 import { PolicyCard } from '../../policy/ui/PolicyCard'
 
-type Panel = 'summary' | 'recommendations'
+type Panel = 'summary' | 'recommendations' | 'guide'
 
 const PANEL_TITLE: Record<Panel, string> = {
   summary: '대화 요약',
   recommendations: '추천 정책',
+  guide: '신청 가이드 PDF',
 }
 
 const ACTION_CLASS =
@@ -21,27 +25,31 @@ interface QuickActionsProps {
   sessionId: string
   /** 주고받은 메시지가 없으면 요약할 내용이 없다 */
   hasMessages: boolean
+  /** 신청 가이드 대상. 정책을 참조한 마지막 답변의 정책 */
+  guidePolicies: PolicySummary[]
 }
 
-export function QuickActions({ sessionId, hasMessages }: QuickActionsProps) {
+export function QuickActions({ sessionId, hasMessages, guidePolicies }: QuickActionsProps) {
   const openPolicyDetail = useUiStore((state) => state.openPolicyDetail)
   const [panel, setPanel] = useState<Panel | null>(null)
   const titleId = useId()
   // 누를 때마다 최신 내용으로 다시 받으므로 캐시하지 않는 mutation으로 둔다
   const summary = useMutation({ mutationFn: () => createSummary(sessionId) })
   const recommendations = useMutation({ mutationFn: () => listRecommendations(sessionId) })
+  // 패널을 닫거나 바꿔도 받은 PDF 링크(10분 유효)를 다시 만들지 않게 여기서 갖는다
+  const guide = useCreateGuide(sessionId)
 
   function open(next: Panel) {
     setPanel(next)
     if (next === 'summary') summary.mutate()
-    else recommendations.mutate()
+    else if (next === 'recommendations') recommendations.mutate()
   }
 
   const active = panel === 'summary' ? summary : panel === 'recommendations' ? recommendations : null
 
   return (
     <div className="space-y-2">
-      {panel && active && (
+      {panel && (
         <section
           aria-labelledby={titleId}
           // 좁은 화면에서 대화 영역을 너무 가리지 않도록 높이를 더 낮게 제한한다
@@ -60,8 +68,9 @@ export function QuickActions({ sessionId, hasMessages }: QuickActionsProps) {
               <CloseIcon width={16} height={16} />
             </button>
           </div>
-          {active.isPending && <p className="text-sm text-slate-500">불러오는 중…</p>}
-          {active.isError && (
+          {panel === 'guide' && <GuideMaker policies={guidePolicies} guide={guide} />}
+          {active?.isPending && <p className="text-sm text-slate-500">불러오는 중…</p>}
+          {active?.isError && (
             <p role="alert" className="text-sm text-red-600">
               {/* 네트워크 오류(TypeError)의 영문 메시지는 보여 주지 않는다 */}
               {active.error instanceof ApiError ? active.error.message : '불러오지 못했어요. 다시 시도해 주세요.'}
@@ -102,6 +111,9 @@ export function QuickActions({ sessionId, hasMessages }: QuickActionsProps) {
           className={ACTION_CLASS}
         >
           추천 정책
+        </button>
+        <button type="button" onClick={() => open('guide')} className={ACTION_CLASS}>
+          신청 가이드 PDF
         </button>
       </div>
     </div>
