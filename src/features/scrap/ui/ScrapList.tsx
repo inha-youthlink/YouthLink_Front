@@ -1,6 +1,7 @@
 // 사이드바 '스크랩' 섹션: 스크랩한 정책과 D-day(7일 이하는 빨간 배지). 누르면 상세를 연다
 import { useId } from 'react'
 import { getDday } from '../../../shared/lib/dday'
+import { Skeleton } from '../../../shared/ui/Skeleton'
 import { useUiStore } from '../../../shared/ui/uiStore'
 import { useScraps } from '../api/queries'
 
@@ -16,7 +17,7 @@ export function ScrapList() {
       </h2>
       {/* 다시 받다 실패해도 이전에 받은 목록이 있으면 그대로 보여 준다 */}
       {scraps.isPending ? (
-        <p className="px-2 text-sm text-slate-400">불러오는 중…</p>
+        <Skeleton lines={2} label="스크랩을 불러오는 중…" className="px-2" />
       ) : !scraps.data ? (
         <div className="px-2 text-sm text-slate-500">
           <p>스크랩을 불러오지 못했어요.</p>

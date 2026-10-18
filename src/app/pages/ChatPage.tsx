@@ -9,7 +9,11 @@ import { MessageList } from '../../features/chat/ui/MessageList'
 import { QuickActions } from '../../features/chat/ui/QuickActions'
 import { useMessages, useSession } from '../../features/session/api/queries'
 import { ChatHeader } from '../../features/session/ui/ChatHeader'
+import { Skeleton } from '../../shared/ui/Skeleton'
 import { showToast } from '../../shared/ui/toastStore'
+
+// 대화 영역(MessageList)과 같은 폭·여백에 자리표시를 둔다
+const CONTENT_SKELETON_CLASS = 'mx-auto w-full max-w-3xl px-4 py-6 md:px-8'
 
 // 서버 ID 형식이 정해지지 않아 허용 문자만 검사한다. '..' 같은 값이 API 경로(/sessions/{id})를 바꾸지 못하게 한다
 const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
@@ -37,14 +41,14 @@ function ChatView({ sessionId }: { sessionId: string }) {
   const chat = useChatStream(sessionId)
 
   if (isNotFound(session.error) || isNotFound(messages.error)) return <SessionNotFound />
-  if (session.isPending) return <p className="m-auto text-sm text-slate-400">불러오는 중…</p>
+  if (session.isPending) return <Skeleton label="대화를 불러오는 중…" className={CONTENT_SKELETON_CLASS} />
   if (session.isError) return <LoadError onRetry={() => session.refetch()} />
 
   return (
     <>
       <ChatHeader session={session.data} />
       {messages.isPending ? (
-        <p className="m-auto text-sm text-slate-400">불러오는 중…</p>
+        <Skeleton lines={4} label="대화를 불러오는 중…" className={`flex-1 ${CONTENT_SKELETON_CLASS}`} />
       ) : messages.isError ? (
         <LoadError onRetry={() => messages.refetch()} />
       ) : (

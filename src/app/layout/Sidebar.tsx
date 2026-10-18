@@ -5,6 +5,7 @@ import { ScrapList } from '../../features/scrap/ui/ScrapList'
 import { useSessions } from '../../features/session/api/queries'
 import { ResetClientIdButton } from '../../features/session/ui/ResetClientIdButton'
 import { PlusIcon, SearchIcon } from '../../shared/ui/icons'
+import { Skeleton } from '../../shared/ui/Skeleton'
 import { useUiStore } from '../../shared/ui/uiStore'
 
 export function Sidebar() {
@@ -53,7 +54,7 @@ export function Sidebar() {
 function SessionList() {
   const sessions = useSessions()
 
-  if (sessions.isPending) return <p className="px-2 text-sm text-slate-400">불러오는 중…</p>
+  if (sessions.isPending) return <Skeleton lines={2} label="최근 대화를 불러오는 중…" className="px-2" />
   if (sessions.isError) {
     return (
       <div className="px-2 text-sm text-slate-500">

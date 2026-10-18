@@ -5,6 +5,7 @@ import { ApiError } from '../../../api/client'
 import { createSummary, listRecommendations } from '../../../api/endpoints/summary'
 import type { PolicySummary } from '../../../api/types'
 import { CloseIcon } from '../../../shared/ui/icons'
+import { Skeleton } from '../../../shared/ui/Skeleton'
 import { useUiStore } from '../../../shared/ui/uiStore'
 import { useCreateGuide } from '../../guide/api/useCreateGuide'
 import { GuideMaker } from '../../guide/ui/GuideMaker'
@@ -69,7 +70,9 @@ export function QuickActions({ sessionId, hasMessages, guidePolicies }: QuickAct
             </button>
           </div>
           {panel === 'guide' && <GuideMaker policies={guidePolicies} guide={guide} />}
-          {active?.isPending && <p className="text-sm text-slate-500">불러오는 중…</p>}
+          {active?.isPending && (
+            <Skeleton label={active === summary ? '대화를 요약하는 중…' : '추천 정책을 불러오는 중…'} />
+          )}
           {active?.isError && (
             <p role="alert" className="text-sm text-red-600">
               {/* 네트워크 오류(TypeError)의 영문 메시지는 보여 주지 않는다 */}

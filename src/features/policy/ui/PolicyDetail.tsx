@@ -6,6 +6,7 @@ import { formatApplyPeriod, getDday } from '../../../shared/lib/dday'
 import { toSafeUrl } from '../../../shared/lib/safeUrl'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { CloseIcon } from '../../../shared/ui/icons'
+import { Skeleton } from '../../../shared/ui/Skeleton'
 import { useUiStore } from '../../../shared/ui/uiStore'
 import { ScrapToggle } from '../../scrap/ui/ScrapToggle'
 import { usePolicy } from '../api/queries'
@@ -52,7 +53,7 @@ function PolicyDetailContent({ policyId, titleId, onClose }: ContentProps) {
         </div>
       </div>
       {policy.isPending ? (
-        <p className="text-sm text-slate-500">불러오는 중…</p>
+        <Skeleton lines={5} label="정책 정보를 불러오는 중…" />
       ) : policy.isError ? (
         <div role="alert" className="text-sm text-red-600">
           <p>{detailErrorMessage(policy.error)}</p>
