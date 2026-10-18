@@ -46,7 +46,12 @@
 - [ ] 신청 가이드 PDF 버튼(Step 6), 정책 카드 상세보기(Step 5)·스크랩 토글(Step 6)
 
 ## Step 5 — 정책 검색·상세
-- [ ] `PolicySearchModal`, `PolicyDetail`
+- [x] UI 스토어에 정책 검색 모달·상세 policyId 상태 추가, 정책 쿼리 훅(`['policies', params]`, `['policy', id]`)
+- [x] `PolicySearchModal`(키워드, 카테고리 칩, 지역 select, 로딩·빈 결과·에러) — 채팅 화면에서 열면 세션의 카테고리·지역을 미리 고른다
+- [x] `PolicyDetail`(데스크톱 모달, 모바일 풀스크린 + 고정 헤더, 원문 링크 http(s)만 새 탭)
+- [x] 연결: 사이드바 정책 검색 버튼, 답변·추천·검색 결과 카드의 상세보기
+- [x] 테스트 + 브라우저 확인(Playwright): 검색 → 상세 → ESC로 검색 복귀(포커스 복귀), 360 / 768 / 1440 가로 스크롤 없음, 360 상세 풀스크린
+- [ ] 검색 결과 페이지 이동(지금은 첫 페이지 20건만), 상세의 스크랩 토글(Step 6)
 
 ## Step 6 — 신청 가이드 PDF + 스크랩
 - [ ] `GuideButton`(링크 버튼 방식), `useScraps`, 임박 토스트
