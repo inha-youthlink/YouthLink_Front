@@ -267,5 +267,11 @@ describe('summary · guides · scraps mock', () => {
 
     await scrapsApi.removeScrap('MOCK-HOUSING-1')
     expect(await scrapsApi.listScraps()).toEqual([])
+
+    // 점 세그먼트 id는 경로가 정규화되므로 요청 없이 거부한다
+    for (const id of ['', '.', '..']) {
+      const error = await scrapsApi.removeScrap(id).catch((e: unknown) => e)
+      expect(error).toMatchObject({ status: 400, code: 'INVALID_POLICY_ID' })
+    }
   })
 })
