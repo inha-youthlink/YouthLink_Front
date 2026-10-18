@@ -144,6 +144,21 @@
 - **리뷰**: 보안·코드 APPROVE, 아키텍트 REQUEST CHANGES(실서버 정책 + mock 스크랩 HIGH, 같은 정책 연타 순서·가이드 결과 유실·만료 처리 MEDIUM) → 모두 반영. 미반영: 가이드 PDF 버킷 호스트 허용 목록(도메인 미정), 전역 Referrer-Policy·CSP(Step 7 배포), mock blob URL `revokeObjectURL` 안 함(mock 전용 메모리).
 - **백엔드 확인 요청**: presigned PDF 응답에 `Cache-Control: no-store`와 `Content-Type: application/pdf`(공용 PC 디스크 캐시에 민감정보 PDF가 남지 않게), 스크랩 목록 정렬 규칙(마감 지난 항목 위치, 같은 마감일의 순서).
 
+## 2026-10-18 — Step 7 반응형·품질·배포 준비
+- **범위**: 백엔드 없이 되는 것만 했다. Vercel 프로덕션 배포와 실서버 리허설은 Step 1b(Elastic IP·배포 경로)가 정해진 뒤로 미룬다.
+- **로딩 스켈레톤**(`shared/ui/Skeleton`): 회색 줄은 `aria-hidden`, 그 자리에 sr-only 문구('대화를 불러오는 중…' 등 무엇을 기다리는지)를 둔다. **라이브 영역(`role="status"`)으로 두지 않는다**: 문구와 함께 생겼다 사라지는 영역은 Step 5 규칙대로 잘 읽히지 않고, 첫 화면에서는 세 곳(최근 대화·스크랩·대화)이 한꺼번에 알림을 쌓는다. 처음엔 status로 넣었다가 코드 리뷰 지적으로 바꿨다. 로딩 알림이 꼭 필요하면 미리 둔 라이브 영역이나 `aria-busy`로 따로 한다. `motion-reduce`면 깜빡임을 끈다. 검색 모달은 자체 상태 문구(라이브 영역)가 있어 그대로 둔다.
+- **새 채팅을 만든 뒤 포커스는 질문 입력창**: 모달을 연 '새 채팅 시작' 버튼이 화면 전환으로 사라져 포커스가 body로 빠졌다(키보드 점검에서 발견). `navigate(..., { state: { focusInput: true } })`로 넘기고 `ChatInput`의 `autoFocus`로 받는다. 사이드바 '새 채팅'으로 연 경우(연 버튼이 남아 다이얼로그가 그쪽으로 포커스를 되돌리려 함)도 입력창이 이기는 것을 테스트로 고정했다. 표시는 `ChatView`가 처음 마운트할 때 한 번만 읽고 기록에서 지운다(`replace`, state null). 남겨 두면 뒤로·앞으로 이동이나 새로고침 때(`history.state`는 새로고침에도 남음) 다시 포커스를 잡아 모바일 키보드가 올라온다. 사이드바에서 기존 대화를 열 때는 옮기지 않는다.
+- **`vercel.json`**: SPA fallback(`/(.*)` → `/index.html`)과 보안 헤더만 둔다. Vercel은 정적 파일을 rewrites보다 먼저 찾으므로 `/mockServiceWorker.js`와 `/assets/*`는 fallback에 가로채이지 않는다. `/api` rewrite는 Elastic IP를 받으면 **fallback보다 앞에** 추가한다(없으면 `/api` 요청이 index.html 200을 받아 `client.ts`가 형식 오류로 처리).
+- **CSP는 모두 `'self'`**: 빌드 결과에 인라인 스크립트·스타일이 없고(Tailwind는 CSS 파일, React `style` 속성 없음), 답변 마크다운 이미지는 이미 막았다. `object-src 'none'`이어도 mock blob PDF가 PDF 뷰어로 열리는 것을 창 있는 Chromium으로 확인했다. 대안 ①(sslip.io 절대 주소)로 가면 `connect-src`에 그 출처를 더해야 한다.
+- **`Referrer-Policy: same-origin`**: 경로에 세션 ID(`/chat/:id`)가 있어 다른 출처(정책 원문 사이트, S3)로는 리퍼러를 보내지 않는다. 링크의 `noreferrer`와 겹치지만 전역 기본값으로 둔다.
+- **검증 방법**: Vercel CLI 없이 `vercel.json`의 헤더와 fallback을 흉내 낸 정적 서버로 `VITE_MOCK_FEATURES=all` 빌드를 띄워 Playwright로 확인했다(CSP 위반 0, 360/768/1440 가로 스크롤 없음, 키보드만으로 시연 흐름).
+- **시간에 따라 깨지던 테스트**: 가이드 테스트가 만료 시각을 오늘 18:10으로 고정해 그 뒤로는 링크가 '만료'로 보여 실패했다. 2099년으로 옮겼다.
+- **커버리지**: 텍스트 표는 100%인 파일(`clientId.ts`, `dday.ts`)을 생략한다. json-summary로 6개 파일이 모두 들어 있는 것을 확인했다(라인 99.57%).
+- **알려진 문제 — mock 새로고침**: 같은 탭에서 새로고침하고 약 40초 뒤 mock이 끊기고 `/api`가 실서버로 나간 경우가 있었다(10회 중 2회, 헤더 유무와의 차이는 통계적으로 의미 없음). 이전 페이지의 `CLIENT_CLOSE`에서 워커가 등록을 해제하는 경쟁 조건 뒤, 페이지를 제어하던 워커가 유휴 종료되고 재시작하며 메모리의 활성 클라이언트 목록을 잃는 것으로 추정(아키텍트 분석), 원인 미확정. msw 3.0.3이 최신이라 올려서 고칠 수 없고 워커 파일은 `msw init`이 덮어쓰므로 고치지 않았다. 시연에서는 새로고침 대신 새 탭(`qa/demo-checklist.md` §4).
+- **번들 크기**: 메인 청크 585KB(gzip 182KB)로 Vite 500KB 경고. 시연 범위에서는 두고, 필요하면 마크다운 렌더러를 동적 import로 나눈다.
+- **리뷰**: 아키텍트·보안·코드 모두 APPROVE. 반영: 스켈레톤 라이브 영역 제거(코드 MEDIUM), `focusInput` 한 번 쓰고 지우기·사이드바 경로 테스트(코드 LOW), mock 끊김 설명을 워커 유휴 종료 원리로 고치고 헤더 상관 삭제(아키텍트 MEDIUM), 시연 전 점검에 대안 ①의 `connect-src`·프로덕션 주소에서 CSP 확인·HSTS·브라우저별 blob PDF 확인 추가.
+- **미반영**: SPA fallback을 `/((?!api/|assets/).*)`로 좁히기(실제 Vercel에서 검증할 수 없어 보류, `/api` rewrite를 넣을 때 함께 판단), 워커 시작 전 남은 등록 해제(효과 미검증), `Cross-Origin-Opener-Policy`·`require-trusted-types-for`(시연 뒤 Report-Only로 시험), S3 호스트 허용 목록·PDF `no-store`(Step 6에서 이월).
+
 ## 가정 (백엔드 확인 필요)
-- Spring 서버 Elastic IP와 포트 미정 → `vercel.json` 미작성.
+- Spring 서버 Elastic IP와 포트 미정 → `vercel.json`에 `/api` rewrite 미작성.
 - SSE 이벤트 형식(`token`/`policies`/`done`/`error`, `:ping`)은 프론트 제안안이며 미합의.

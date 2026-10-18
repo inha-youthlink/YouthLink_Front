@@ -63,10 +63,15 @@
 - [ ] 새로고침 뒤 임박 토스트 브라우저 확인(mock 저장소가 메모리라 불가, 테스트로 대체) — 실서버 연동 때 확인
 
 ## Step 7 — 반응형·품질·배포
-- [ ] 360 / 768 / 1440 점검, 키보드 접근성
-- [ ] `npm run coverage` 80% 이상 — 리포트에 대상 6개 파일이 **모두** 나오는지 확인(파일이 없으면 0/0으로 통과해 버림)
-- [ ] Vercel 프로덕션 배포, `mockServiceWorker.js` 서빙 확인
-- [ ] `qa/demo-checklist.md` 리허설
+- [x] 로딩 스켈레톤('불러오는 중…' 글자 대신 자리표시 블록, 스크린리더에는 상태 문구)
+- [x] `vercel.json` 초안: SPA fallback + 보안 헤더(CSP, Referrer-Policy 등). `/api` rewrite는 Elastic IP를 받으면 추가
+- [x] 보안 헤더를 적용한 프로덕션 빌드로 앱이 CSP 위반 없이 동작하는지 확인(mock 켠 빌드 포함, blob PDF 표시)
+- [x] 360 / 768 / 1440 전체 점검, 키보드만으로 시연 흐름 끝까지(모달 포커스, ESC) — 새 채팅 생성 뒤 포커스 유실 발견·수정
+- [x] `npm run coverage` 80% 이상 — 6개 파일 모두 json-summary에 있음(텍스트 표는 100% 파일을 생략), 라인 99.57%
+- [x] `qa/demo-checklist.md` 작성(AC-1~22, mock 기준 결과 기록)
+- [ ] mock 새로고침 뒤 끊김(간헐) 원인 확인 — 지금은 시연 절차로 우회(새 탭)
+- [ ] Vercel 프로덕션 배포, `mockServiceWorker.js` 서빙 확인 — Step 1b(Elastic IP·배포 경로) 이후
+- [ ] `qa/demo-checklist.md` 실서버 리허설 — 실연동 이후
 
 ## 체크포인트
 - [ ] 10주차 1일: 첫 실연동(세션 생성 + chat SSE)
