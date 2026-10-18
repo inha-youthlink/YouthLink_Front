@@ -227,6 +227,13 @@ describe('policies mock', () => {
 
     expect(error).toMatchObject({ status: 404, code: 'POLICY_NOT_FOUND' })
   })
+
+  it('점 세그먼트 id는 요청하지 않고 404로 거부한다(경로가 /api/로 정규화되는 것 방지)', async () => {
+    for (const id of ['', '.', '..']) {
+      const error = await policiesApi.getPolicy(id).catch((e: unknown) => e)
+      expect(error).toMatchObject({ status: 404, code: 'POLICY_NOT_FOUND' })
+    }
+  })
 })
 
 describe('summary · guides · scraps mock', () => {
