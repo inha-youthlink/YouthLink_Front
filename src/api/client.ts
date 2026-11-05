@@ -1,4 +1,4 @@
-// Spring API 호출 래퍼: base 경로, X-Client-Id 헤더, JSON 처리, ApiError 매핑
+// 공개 API(RAG FastAPI) 호출 래퍼: base 경로, X-Client-Id 헤더, JSON 처리, ApiError 매핑
 import { getClientId } from './clientId'
 import type { ErrorBody, FieldError } from './types'
 
@@ -39,7 +39,7 @@ function statusMessage(status: number): string {
 }
 
 async function toApiError(res: Response): Promise<ApiError> {
-  // Spring 기본 오류나 Vercel 502·504 HTML처럼 계약 형식이 아닌 응답도 온다
+  // 프록시(Traefik·Vite)가 만든 502·504 HTML처럼 계약 형식이 아닌 응답도 온다(계약 §1.5)
   if (isJson(res)) {
     const body: unknown = await res.json().catch(() => null)
     if (isErrorBody(body)) return new ApiError(res.status, body.code, body.message, body.details)
