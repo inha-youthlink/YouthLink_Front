@@ -269,4 +269,38 @@ describe('채팅 화면', () => {
     const panel = await screen.findByRole('region', { name: '대화 요약' })
     expect(await within(panel).findByText(/mock 요약/, {}, { timeout: 3000 })).toBeInTheDocument()
   })
+
+  it('대화 요약이 429·502·504로 실패하면 서버 message를 그대로, 계약 형식이 아니면 상태별 문구를 보여 준다', async () => {
+    // 계약 §4.3: 요약은 요청 제한·LLM 실패·시간 초과가 올 수 있고 message를 그대로 보여 주면 된다
+    const failures = [
+      { status: 429, code: 'RATE_LIMITED', message: '오늘 사용할 수 있는 횟수를 모두 썼어요. 내일 다시 이용해 주세요.' },
+      { status: 502, code: 'RAG_UPSTREAM_ERROR', message: '요약을 만드는 중 문제가 생겼어요.' },
+      { status: 504, code: 'RAG_TIMEOUT', message: '요약을 만드는 데 시간이 너무 오래 걸렸어요.' },
+    ]
+    const { user, input } = await openChat()
+    await user.type(input, '요약할 질문{Enter}')
+    await screen.findByRole('button', { name: '보내기' }, STREAM_DONE)
+    const summaryButton = screen.getByRole('button', { name: '대화 요약' })
+
+    for (const { status, code, message } of failures) {
+      server.use(
+        http.post('http://localhost/api/sessions/:sessionId/summary', () =>
+          HttpResponse.json({ code, message }, { status, headers: status === 429 ? { 'Retry-After': '30' } : {} }),
+        ),
+      )
+      await user.click(summaryButton)
+      const panel = await screen.findByRole('region', { name: '대화 요약' })
+      expect(await within(panel).findByRole('alert')).toHaveTextContent(message)
+    }
+
+    // 프록시가 만든 HTML 502처럼 JSON이 아니면 상태 코드만으로 문구를 고른다(계약 §1.5)
+    server.use(
+      http.post('http://localhost/api/sessions/:sessionId/summary', () =>
+        HttpResponse.html('<html>Bad Gateway</html>', { status: 502 }),
+      ),
+    )
+    await user.click(summaryButton)
+    const panel = screen.getByRole('region', { name: '대화 요약' })
+    expect(await within(panel).findByText('서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.')).toBeInTheDocument()
+  })
 })
