@@ -1,40 +1,12 @@
-// 세션 카테고리와 프로필 선택지의 코드·표시명(계약 §2, 백엔드 합의 전 제안값)
-import type {
-  Category,
-  Education,
-  EmploymentStatus,
-  MaritalStatus,
-  Major,
-  Region,
-  SpecialField,
-} from '../../../api/types'
+// 정책 카테고리와 프로필 선택지의 코드·표시명(계약 v1.0 §2). 지역은 GET /regions 목록을 쓴다
+import type { Category, Education, EmploymentStatus, MaritalStatus, Major, SpecialField } from '../../../api/types'
 
 export const CATEGORY_LABEL: Record<Category, string> = {
   JOB: '일자리',
   HOUSING: '주거',
   EDUCATION: '교육',
-  FINANCE: '금융',
-  WELFARE: '복지',
-}
-
-export const REGION_LABEL: Record<Region, string> = {
-  SEOUL: '서울',
-  BUSAN: '부산',
-  DAEGU: '대구',
-  INCHEON: '인천',
-  GWANGJU: '광주',
-  DAEJEON: '대전',
-  ULSAN: '울산',
-  SEJONG: '세종',
-  GYEONGGI: '경기',
-  GANGWON: '강원',
-  CHUNGBUK: '충북',
-  CHUNGNAM: '충남',
-  JEONBUK: '전북',
-  JEONNAM: '전남',
-  GYEONGBUK: '경북',
-  GYEONGNAM: '경남',
-  JEJU: '제주',
+  WELFARE: '복지·문화',
+  PARTICIPATION: '참여·권리',
 }
 
 export const MARITAL_STATUS_LABEL: Record<MaritalStatus, string> = {
@@ -91,6 +63,8 @@ export const SPECIAL_FIELD_LABEL: Record<SpecialField, string> = {
 
 export const AGE_MIN = 15
 export const AGE_MAX = 39
+/** 연소득 상한(만원, 계약 §2.3) */
+export const ANNUAL_INCOME_MAX = 1_000_000
 
 export interface Option<T extends string> {
   value: T

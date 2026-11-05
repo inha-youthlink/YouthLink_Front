@@ -1,29 +1,26 @@
-// 관심 분야와 프로필 8항목을 받아 새 채팅 세션을 만드는 모달
+// 프로필 8항목을 받아 새 채팅 세션을 만드는 모달(관심 분야는 질문마다 서버가 판단해 고르지 않음)
 import { useId, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { CloseIcon } from '../../../shared/ui/icons'
 import { useUiStore } from '../../../shared/ui/uiStore'
+import { RegionSelect } from '../../region/ui/RegionSelect'
 import { useCreateSession } from '../api/queries'
 import {
   AGE_MAX,
   AGE_MIN,
-  CATEGORY_LABEL,
+  ANNUAL_INCOME_MAX,
   EDUCATION_LABEL,
   EMPLOYMENT_STATUS_LABEL,
   MAJOR_LABEL,
   MARITAL_STATUS_LABEL,
-  REGION_LABEL,
   SPECIAL_FIELD_LABEL,
   toOptions,
   type Option,
 } from '../model/options'
 import { EMPTY_NEW_CHAT_FORM, newChatSchema, type NewChatField, type NewChatFormValues } from '../model/profileSchema'
 
-const CATEGORY_OPTIONS = toOptions(CATEGORY_LABEL)
-
 const SELECT_FIELDS: Array<{ field: NewChatField; label: string; options: Option<string>[] }> = [
-  { field: 'region', label: '거주 지역', options: toOptions(REGION_LABEL) },
   { field: 'maritalStatus', label: '혼인 여부', options: toOptions(MARITAL_STATUS_LABEL) },
   { field: 'education', label: '학력', options: toOptions(EDUCATION_LABEL) },
   { field: 'major', label: '전공', options: toOptions(MAJOR_LABEL) },
@@ -32,7 +29,8 @@ const SELECT_FIELDS: Array<{ field: NewChatField; label: string; options: Option
 ]
 
 const INPUT_CLASS =
-  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 aria-[invalid=true]:border-red-400'
+  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 aria-[invalid=true]:border-red-400 disabled:bg-slate-50 disabled:text-slate-400'
+const LABEL_CLASS = 'mb-1 block text-sm font-medium text-slate-800'
 
 export function NewChatModal() {
   const isOpen = useUiStore((state) => state.isNewChatOpen)
@@ -94,28 +92,17 @@ function NewChatForm({ onCreated }: { onCreated: () => void }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium text-slate-800">관심 분야</legend>
-        <div className="flex flex-wrap gap-2">
-          {CATEGORY_OPTIONS.map((option) => (
-            <label key={option.value} className="cursor-pointer">
-              <input
-                type="radio"
-                name={`${idPrefix}-category`}
-                value={option.value}
-                checked={values.category === option.value}
-                onChange={() => update('category', option.value)}
-                className="peer sr-only"
-              />
-              <span className="inline-block rounded-full border border-slate-300 px-4 py-1.5 text-sm text-slate-700 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:font-medium peer-checked:text-blue-700 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-300">
-                {option.label}
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <RegionSelect
+          idPrefix={`${idPrefix}-region`}
+          label="거주 지역"
+          value={values.region}
+          onChange={(code) => update('region', code)}
+          onBlur={() => touch('region')}
+          error={visibleError('region')}
+          selectClassName={INPUT_CLASS}
+          labelClassName={LABEL_CLASS}
+        />
         <Field id={`${idPrefix}-age`} label={`나이 (만 ${AGE_MIN}~${AGE_MAX}세)`} error={visibleError('age')}>
           <input
             id={`${idPrefix}-age`}
@@ -137,6 +124,7 @@ function NewChatForm({ onCreated }: { onCreated: () => void }) {
             type="number"
             inputMode="numeric"
             min={0}
+            max={ANNUAL_INCOME_MAX}
             value={values.annualIncome}
             onChange={(event) => update('annualIncome', event.target.value)}
             onBlur={() => touch('annualIncome')}
@@ -185,10 +173,10 @@ function NewChatForm({ onCreated }: { onCreated: () => void }) {
         >
           {createSession.isPending ? '만드는 중…' : '대화 시작하기'}
         </button>
-        {/* 버튼이 비활성인 이유를 알 수 있게 한다. 관심 분야처럼 칸 옆에 오류가 없는 항목도 있다 */}
+        {/* 버튼이 비활성인 이유를 알 수 있게 한다. 칸 오류는 손댄 칸에만 보이므로 전체 안내를 따로 둔다 */}
         {!result.success && (
           <p id={`${idPrefix}-hint`} className="mt-2 text-center text-xs text-slate-500">
-            관심 분야와 프로필 8개 항목을 모두 입력하면 시작할 수 있어요.
+            프로필 8개 항목을 모두 입력하면 시작할 수 있어요.
           </p>
         )}
       </div>
@@ -199,7 +187,7 @@ function NewChatForm({ onCreated }: { onCreated: () => void }) {
 function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-800">
+      <label htmlFor={id} className={LABEL_CLASS}>
         {label}
       </label>
       {children}

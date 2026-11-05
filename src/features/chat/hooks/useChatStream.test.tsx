@@ -35,9 +35,8 @@ const errorFrame = (message: string) =>
 /** seedMessages가 false면 메시지 이력을 서버에서 받아 오게 둔다(기존 세션에 들어온 상황) */
 async function setup({ seedMessages = true } = {}) {
   const session = await createSession({
-    category: 'HOUSING',
     profile: {
-      region: 'SEOUL',
+      region: '11680',
       maritalStatus: 'SINGLE',
       age: 24,
       annualIncome: 2400,

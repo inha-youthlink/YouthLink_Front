@@ -5,7 +5,7 @@ import { ApiError } from '../../../api/client'
 import { streamChat, StreamIncompleteError } from '../../../api/sse'
 import type { ChatRequest, Message, PolicySummary } from '../../../api/types'
 import { createUuid } from '../../../shared/lib/uuid'
-import { sessionKeys } from '../../session/api/queries'
+import { refreshNewSessionTitle, sessionKeys } from '../../session/api/queries'
 
 export type ChatStreamStatus = 'idle' | 'streaming' | 'error'
 
@@ -100,6 +100,8 @@ export function useChatStream(sessionId: string) {
               policies: current.policies,
               createdAt: new Date().toISOString(),
             })
+            // 첫 질문이면 서버가 제목을 질문으로 바꿨으므로 상단 제목과 사이드바 목록을 맞춘다
+            refreshNewSessionTitle(queryClient, sessionId)
             draftRef.current = null
             // 보내기 버튼이 다시 보이는 즉시 보낼 수 있게, 스트림 정리(finally)를 기다리지 않고 비운다
             controllerRef.current = null

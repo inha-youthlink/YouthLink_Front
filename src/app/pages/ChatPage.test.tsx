@@ -24,9 +24,8 @@ function sseResponse(frames: string[]) {
 
 async function openChat() {
   const session = await createSession({
-    category: 'HOUSING',
     profile: {
-      region: 'SEOUL',
+      region: '11680',
       maritalStatus: 'SINGLE',
       age: 24,
       annualIncome: 2400,
@@ -56,6 +55,18 @@ describe('채팅 화면', () => {
     expect(within(cards).getAllByRole('article').length).toBeGreaterThan(0)
     expect(within(cards).getAllByText(/^D-/).length).toBeGreaterThan(0)
     await waitFor(() => expect(screen.getByRole('button', { name: '보내기' })).toBeInTheDocument(), STREAM_DONE)
+  })
+
+  it('첫 질문의 답변을 받으면 "새 대화" 제목을 서버가 바꾼 제목으로 갱신한다', async () => {
+    const { user, input } = await openChat()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('새 대화')
+
+    await user.type(input, '  서울   월세 지원이 궁금해요{Enter}')
+    await waitFor(() => expect(screen.getByRole('button', { name: '보내기' })).toBeInTheDocument(), STREAM_DONE)
+
+    // 서버(mock)는 첫 질문의 공백을 정리해 제목으로 쓴다. 상단 제목과 사이드바 목록이 함께 바뀐다
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('서울 월세 지원이 궁금해요'))
+    expect(screen.getAllByRole('link', { name: /서울 월세 지원이 궁금해요/ }).length).toBeGreaterThan(0)
   })
 
   it('Shift+Enter는 줄을 바꾸고 보내지 않는다', async () => {
@@ -127,7 +138,9 @@ describe('채팅 화면', () => {
     await user.click(within(alert).getByRole('button', { name: '다시 시도' }))
 
     expect(await screen.findByText(/mock 응답/, {}, STREAM_DONE)).toBeInTheDocument()
-    expect(screen.getAllByText('실패할 질문')).toHaveLength(1)
+    // 질문 말풍선은 다시 붙이지 않는다(첫 질문이라 상단 제목·사이드바에도 같은 글자가 생기므로 대화 영역만 센다)
+    const log = screen.getByRole('log', { name: '대화 내용' })
+    expect(within(log).getAllByText('실패할 질문')).toHaveLength(1)
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 

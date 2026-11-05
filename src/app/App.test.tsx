@@ -8,9 +8,8 @@ import { renderApp, setupMockApi } from '../test/renderApp'
 setupMockApi()
 
 const housingRequest: CreateSessionRequest = {
-  category: 'HOUSING',
   profile: {
-    region: 'SEOUL',
+    region: '11680',
     maritalStatus: 'SINGLE',
     age: 24,
     annualIncome: 2400,

@@ -1,10 +1,9 @@
-// 새 채팅 폼 검증(카테고리 + 프로필 8항목 필수, 숫자 범위) 테스트
+// 새 채팅 폼 검증(프로필 8항목 필수, 지역 코드 형식, 숫자 범위) 테스트
 import { describe, expect, it } from 'vitest'
 import { EMPTY_NEW_CHAT_FORM, newChatSchema, type NewChatFormValues } from './profileSchema'
 
 const validForm: NewChatFormValues = {
-  category: 'HOUSING',
-  region: 'SEOUL',
+  region: '11680',
   maritalStatus: 'SINGLE',
   age: '24',
   annualIncome: '2400',
@@ -26,9 +25,8 @@ describe('newChatSchema', () => {
 
     expect(result.success).toBe(true)
     expect(result.data).toEqual({
-      category: 'HOUSING',
       profile: {
-        region: 'SEOUL',
+        region: '11680',
         maritalStatus: 'SINGLE',
         age: 24,
         annualIncome: 2400,
@@ -44,8 +42,8 @@ describe('newChatSchema', () => {
     expect(errorsOf({ ...validForm, [field]: '' })).toEqual([field])
   })
 
-  it('빈 폼은 9개 항목 모두 오류다', () => {
-    expect(errorsOf(EMPTY_NEW_CHAT_FORM)).toHaveLength(9)
+  it('빈 폼은 8개 항목 모두 오류다', () => {
+    expect(errorsOf(EMPTY_NEW_CHAT_FORM)).toHaveLength(8)
   })
 
   it.each([
@@ -60,17 +58,22 @@ describe('newChatSchema', () => {
   it.each([
     ['-1', '음수'],
     ['100.5', '정수가 아님'],
+    ['1000001', '상한(100억 원) 초과'],
   ])('연소득 %s(%s)는 실패한다', (annualIncome) => {
     expect(errorsOf({ ...validForm, annualIncome })).toEqual(['annualIncome'])
   })
 
-  it('연소득 0과 나이 경계값 15·39는 통과한다', () => {
+  it('연소득 경계값 0·1,000,000과 나이 경계값 15·39는 통과한다', () => {
     expect(newChatSchema.safeParse({ ...validForm, annualIncome: '0', age: '15' }).success).toBe(true)
-    expect(newChatSchema.safeParse({ ...validForm, age: '39' }).success).toBe(true)
+    expect(newChatSchema.safeParse({ ...validForm, annualIncome: '1000000', age: '39' }).success).toBe(true)
   })
 
-  it('목록에 없는 코드 값은 실패한다', () => {
-    expect(errorsOf({ ...validForm, region: 'TOKYO' })).toEqual(['region'])
+  it.each([['SEOUL'], ['1168'], ['116800']])('지역 코드 %s처럼 5자리 숫자가 아니면 실패한다', (region) => {
+    expect(errorsOf({ ...validForm, region })).toEqual(['region'])
+  })
+
+  it('목록에 없는 enum 값은 실패한다', () => {
+    expect(errorsOf({ ...validForm, major: 'MEDICINE' })).toEqual(['major'])
   })
 
   it('숫자 앞뒤 공백은 무시한다', () => {

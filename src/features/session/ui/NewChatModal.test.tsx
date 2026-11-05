@@ -14,10 +14,12 @@ async function openModal(user: UserEvent) {
 
 async function fillAll(user: UserEvent, dialog: HTMLElement) {
   const form = within(dialog)
-  await user.click(form.getByRole('radio', { name: '주거' }))
   await user.type(form.getByLabelText(/나이/), '24')
   await user.type(form.getByLabelText(/연소득/), '2400')
-  await user.selectOptions(form.getByLabelText('거주 지역'), 'SEOUL')
+  // 지역 목록은 서버에서 받아 오므로 시도 선택지가 생길 때까지 기다린다
+  await form.findByRole('option', { name: '서울특별시' })
+  await user.selectOptions(form.getByLabelText('거주 지역 (시도)'), '11000')
+  await user.selectOptions(form.getByLabelText('거주 지역 (시군구)'), '11680')
   await user.selectOptions(form.getByLabelText('혼인 여부'), 'SINGLE')
   await user.selectOptions(form.getByLabelText('학력'), 'COLLEGE_ENROLLED')
   await user.selectOptions(form.getByLabelText('전공'), 'ENGINEERING')
@@ -42,6 +44,61 @@ describe('NewChatModal', () => {
     expect(submit).toBeDisabled()
   })
 
+  it('관심 분야는 고르지 않는다(질문마다 서버가 분야를 판단)', async () => {
+    const { user } = renderApp()
+    const dialog = await openModal(user)
+
+    expect(within(dialog).queryByRole('radio')).not.toBeInTheDocument()
+    expect(within(dialog).queryByText('관심 분야')).not.toBeInTheDocument()
+  })
+
+  it('시도를 고르기 전에는 시군구를 고를 수 없고, 시도를 바꾸면 시군구 선택을 비운다', async () => {
+    const { user } = renderApp()
+    const dialog = await openModal(user)
+    const form = within(dialog)
+    await form.findByRole('option', { name: '서울특별시' })
+    const sido = form.getByLabelText('거주 지역 (시도)')
+    const sigungu = form.getByLabelText('거주 지역 (시군구)')
+
+    expect(sigungu).toBeDisabled()
+
+    await user.selectOptions(sido, '11000')
+    expect(sigungu).toBeEnabled()
+    // 첫 항목은 "○○ 전체"
+    expect(within(sigungu).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      '선택하세요',
+      '서울특별시 전체',
+      '종로구',
+      '마포구',
+      '강남구',
+    ])
+
+    await user.selectOptions(sigungu, '11680')
+    await user.selectOptions(sido, '41000')
+    expect(sigungu).toHaveValue('')
+    expect(within(sigungu).getByRole('option', { name: '수원시' })).toBeInTheDocument()
+  })
+
+  it('지역 목록을 받지 못하면 안내와 다시 시도 버튼을 보여 준다', async () => {
+    // 5xx는 앱 설정상 두 번 더 자동 재시도하므로(queryClient.ts), 다시 시도를 누르기 전까지는 계속 실패시킨다
+    let isServerDown = true
+    server.use(
+      http.get('http://localhost/api/regions', () =>
+        isServerDown ? HttpResponse.json({ code: 'INTERNAL_ERROR', message: '서버 오류' }, { status: 500 }) : undefined,
+      ),
+    )
+    const { user } = renderApp()
+    const dialog = await openModal(user)
+
+    const retry = await within(dialog).findByRole('button', { name: '다시 시도' }, { timeout: 6000 })
+    expect(within(dialog).getByText(/지역 목록을 불러오지 못했어요/)).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('거주 지역 (시도)')).toBeDisabled()
+    isServerDown = false
+    await user.click(retry)
+
+    expect(await within(dialog).findByRole('option', { name: '서울특별시' })).toBeInTheDocument()
+  })
+
   it('범위를 벗어난 나이는 칸을 벗어날 때 오류를 보여 준다', async () => {
     const { user } = renderApp()
     const dialog = await openModal(user)
@@ -62,7 +119,8 @@ describe('NewChatModal', () => {
 
     await user.click(within(dialog).getByRole('button', { name: '대화 시작하기' }))
 
-    expect(await screen.findByRole('list', { name: '대화 조건' })).toHaveTextContent(/서울.*주거.*20대/)
+    expect(await screen.findByRole('list', { name: '대화 조건' })).toHaveTextContent(/서울특별시 강남구.*20대/)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('새 대화')
     expect(router.state.location.pathname).toMatch(/^\/chat\/mock-session-/)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     // 연 버튼이 화면 전환으로 사라지므로 포커스를 질문 입력창으로 옮겨 바로 물어볼 수 있게 한다

@@ -1,14 +1,18 @@
-// 채팅 화면 상단: 세션 제목과 프로필 칩(지역/카테고리/연령대), 메뉴 자리
+// 채팅 화면 상단: 세션 제목과 프로필 칩(지역/연령대), 메뉴 자리
 import type { ChatSession } from '../../../api/types'
 import { MoreIcon } from '../../../shared/ui/icons'
-import { ageGroupLabel, CATEGORY_LABEL, REGION_LABEL } from '../model/options'
+import { useRegions } from '../../region/api/queries'
+import { regionName } from '../../region/model/regionName'
+import { ageGroupLabel } from '../model/options'
 
 export function ChatHeader({ session }: { session: ChatSession }) {
+  const regions = useRegions()
+  // 목록을 받기 전에는 코드가 잠깐 보이지 않게 칩을 빼고, 받았는데 목록에 없으면 코드를 그대로 보여 준다
+  const regionLabel = regions.data && (regionName(regions.data, session.profile.region) ?? session.profile.region)
   const chips = [
-    { key: 'region', label: REGION_LABEL[session.profile.region] },
-    { key: 'category', label: CATEGORY_LABEL[session.category] },
+    { key: 'region', label: regionLabel },
     { key: 'age', label: ageGroupLabel(session.profile.age) },
-  ]
+  ].filter((chip): chip is { key: string; label: string } => Boolean(chip.label))
 
   return (
     <header className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">

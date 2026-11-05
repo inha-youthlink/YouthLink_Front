@@ -16,25 +16,30 @@ const MONTHLY_RENT: PolicySummary = {
   id: 'MOCK-HOUSING-2',
   title: '서울시 청년 월세 지원',
   category: 'HOUSING',
-  region: 'SEOUL',
+  regionLabel: '서울특별시',
   applyStart: '2026-10-08',
   applyEnd: '2026-11-07',
+  status: 'OPEN',
+  organization: '서울특별시',
+  sourceUrl: null,
 }
 const DEPOSIT_LOAN: PolicySummary = {
   id: 'MOCK-HOUSING-3',
   title: '청년 전세자금 대출 이자 지원',
   category: 'HOUSING',
-  region: 'SEOUL',
+  regionLabel: '서울특별시',
   applyStart: null,
   applyEnd: null,
+  status: 'ALWAYS_OPEN',
+  organization: '서울특별시',
+  sourceUrl: null,
 }
 
 /** 이미 답변을 받은 대화를 연다. 마지막 답변이 policies를 참조한다 */
 async function openChatWithAnswer(policies: PolicySummary[]) {
   const session = await createSession({
-    category: 'HOUSING',
     profile: {
-      region: 'SEOUL',
+      region: '11680',
       maritalStatus: 'SINGLE',
       age: 24,
       annualIncome: 2400,

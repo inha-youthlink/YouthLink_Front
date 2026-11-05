@@ -1,8 +1,22 @@
 // 세션·메시지 서버 상태를 다루는 TanStack Query 키와 훅
-import { useMutation, useQuery, useQueryClient, type Query } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type Query, type QueryClient } from '@tanstack/react-query'
 import { getClientId } from '../../../api/clientId'
 import { createSession, getSession, listMessages, listSessions } from '../../../api/endpoints/sessions'
-import type { Message } from '../../../api/types'
+import type { ChatSession, Message } from '../../../api/types'
+
+/** 첫 질문 전 세션 제목(계약 §4.1). 첫 질문을 받으면 서버가 질문으로 바꾼다 */
+export const NEW_SESSION_TITLE = '새 대화'
+
+/**
+ * 답변을 받은 뒤 제목이 아직 "새 대화"면 목록과 단건을 다시 받아 서버가 정한 제목으로 맞춘다.
+ * 이미 제목이 정해진 대화는 다시 받지 않는다(답변마다 요청이 늘지 않게)
+ */
+export function refreshNewSessionTitle(queryClient: QueryClient, sessionId: string) {
+  const session = queryClient.getQueryData<ChatSession>(sessionKeys.detail(sessionId))
+  if (session?.title !== NEW_SESSION_TITLE) return
+  void queryClient.invalidateQueries({ queryKey: sessionKeys.detail(sessionId) })
+  void queryClient.invalidateQueries({ queryKey: sessionKeys.list })
+}
 
 export const sessionKeys = {
   list: ['sessions'] as const,
