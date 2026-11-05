@@ -19,9 +19,6 @@ coverage
 .env.*
 !.env.example
 
-# Vercel
-.vercel
-
 # Claude / OMC local state
 .omc/
 
