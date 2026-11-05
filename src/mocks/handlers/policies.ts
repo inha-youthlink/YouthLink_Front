@@ -1,6 +1,6 @@
 // 정책 검색·상세 mock 핸들러
 import { http, HttpResponse } from 'msw'
-import { byAvailability, findPolicy, policies, toSummary } from '../fixtures'
+import { byAvailability, findPolicy, isKnownRegion, matchesRegion, policies, toSummary } from '../fixtures'
 import { api, errorResponse, readClientId } from '../utils'
 
 const DEFAULT_PAGE_SIZE = 20
@@ -21,12 +21,17 @@ export const policyHandlers = [
     const region = params.get('region')
     const page = intParam(params.get('page'), 0, 0)
     const size = intParam(params.get('size'), DEFAULT_PAGE_SIZE, 1)
+    if (region && !isKnownRegion(region)) {
+      return errorResponse(400, 'VALIDATION_FAILED', '입력값을 확인해 주세요.', [
+        { field: 'region', reason: '알 수 없는 지역 코드입니다.' },
+      ])
+    }
 
     const matched = policies
       .filter((p) => !keyword || p.title.includes(keyword) || p.summary.includes(keyword))
       .filter((p) => !category || p.category === category)
-      // 전국 정책은 지역 필터와 무관하게 포함한다(계약 §2.2)
-      .filter((p) => !region || p.region === region || p.region === 'NATIONWIDE')
+      // 고른 시군구 + 그 시도 전체 + 전국 정책(계약 §2.2)
+      .filter((p) => !region || matchesRegion(p.id, region))
       .map(toSummary)
       .sort(byAvailability)
 

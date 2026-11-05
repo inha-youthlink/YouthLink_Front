@@ -2,7 +2,7 @@
 import { http, HttpResponse } from 'msw'
 import type { ChatSession, CreateSessionRequest, Profile } from '../../api/types'
 import { createUuid } from '../../shared/lib/uuid'
-import { CATEGORY_LABEL, kstNow, lookupSession, store } from '../fixtures'
+import { isKnownRegion, kstNow, lookupSession, store } from '../fixtures'
 import { api, errorResponse, readClientId, sessionNotFound } from '../utils'
 
 const PROFILE_FIELDS: Array<keyof Profile> = [
@@ -19,7 +19,7 @@ const PROFILE_FIELDS: Array<keyof Profile> = [
 function isComplete(body: Partial<CreateSessionRequest> | null): body is CreateSessionRequest {
   // 요청 본문은 런타임 JSON이라 타입과 달리 null이나 빈 문자열이 올 수 있다
   const profile = body?.profile as Record<string, unknown> | undefined
-  if (!body?.category || !profile) return false
+  if (!profile) return false
   return PROFILE_FIELDS.every((field) => profile[field] !== undefined && profile[field] !== null && profile[field] !== '')
 }
 
@@ -30,11 +30,16 @@ export const sessionHandlers = [
 
     const body = (await request.json().catch(() => null)) as Partial<CreateSessionRequest> | null
     if (!isComplete(body)) return errorResponse(400, 'VALIDATION_FAILED', '입력값을 확인해 주세요.')
+    if (!isKnownRegion(body.profile.region)) {
+      return errorResponse(400, 'VALIDATION_FAILED', '입력값을 확인해 주세요.', [
+        { field: 'profile.region', reason: '알 수 없는 지역 코드입니다.' },
+      ])
+    }
 
     const session: ChatSession = {
       id: `mock-session-${createUuid().slice(0, 8)}`,
-      title: `${body.profile.age}세 ${CATEGORY_LABEL[body.category]} 정책 상담`,
-      category: body.category,
+      // 첫 질문을 받으면 chat mock이 질문으로 바꾼다(계약 §4.1)
+      title: '새 대화',
       profile: body.profile,
       createdAt: kstNow(),
     }
