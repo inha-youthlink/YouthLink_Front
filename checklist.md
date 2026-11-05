@@ -147,7 +147,8 @@
 
 ### 10. k3s 배포·SSE 확인
 - [x] 배포 저장소 `apps/front/nginx.conf`의 보안 헤더가 `vercel.json`과 같은지 대조(CSP, Referrer-Policy 등): 5개 모두 같음, 배포용 nginx 이미지로 띄워 `/`·SPA 경로·자산·없는 자산·MSW 워커 응답 모두 5개 헤더 확인
-- [ ] (배포 저장소 제안) `index.html` 캐시 정책, `server_tokens off`. HTTPS는 배포 저장소 "이후 과제"
+- [x] 배포 저장소 `nginx.conf`에 캐시 정책(`/assets/` 1년 immutable, 그 밖 no-cache)과 `server_tokens off` (배포 저장소 로컬 커밋, push 전)
+- [x] HTTPS는 하지 않음(시연용이라 HTTP로 진행, 사용자 결정)
 - [ ] Traefik → RAG 경로로 SSE 확인: 뼈대(`CHAT_SKELETON_ENABLED=true`) → 실제 RAG (계약 6.3), 결과를 백엔드에 알림
 - [ ] `vercel.json` 삭제 여부 결정
 - [ ] `qa/demo-checklist.md` 실서버 열 채우기
