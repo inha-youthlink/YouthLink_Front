@@ -3,8 +3,8 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { ApiError } from '../../../api/client'
 import { addScrap, listScraps, removeScrap } from '../../../api/endpoints/scraps'
 import type { PolicySummary, Scrap } from '../../../api/types'
-import { getDday } from '../../../shared/lib/dday'
 import { showToast } from '../../../shared/ui/toastStore'
+import { compareScraps } from '../../policy/model/policyOrder'
 
 export const scrapKeys = {
   list: ['scraps'] as const,
@@ -13,12 +13,6 @@ export const scrapKeys = {
 const scrapListOptions = queryOptions({ queryKey: scrapKeys.list, queryFn: listScraps })
 
 const SCRAP_MUTATION_KEY = ['scrap-toggle'] as const
-
-/** 진행 중(마감 임박 순) → 상시 → 마감. 계약 §4.5 '마감 임박 순'을 mock과 같은 규칙으로 맞춘다 */
-function byDeadline(a: Scrap, b: Scrap): number {
-  const rank = ({ policy }: Scrap) => (getDday(policy.applyEnd).isClosed ? 2 : policy.applyEnd === null ? 1 : 0)
-  return rank(a) - rank(b) || (a.policy.applyEnd ?? '').localeCompare(b.policy.applyEnd ?? '')
-}
 
 /** 상세(PolicyDetail)를 넘겨도 목록 캐시에는 Scrap.policy 모양만 넣는다 */
 function toSummary({
@@ -38,7 +32,8 @@ function toSummary({
 function withScrap(scraps: Scrap[], policy: PolicySummary, isScrapped: boolean): Scrap[] {
   const others = scraps.filter((scrap) => scrap.policy.id !== policy.id)
   if (!isScrapped) return others
-  return [...others, { policy: toSummary(policy), createdAt: new Date().toISOString() }].sort(byDeadline)
+  // 서버와 같은 순서로 바로 끼워 넣어, 목록을 다시 받았을 때 자리가 바뀌어 깜빡이지 않게 한다(계약 §4.6)
+  return [...others, { policy: toSummary(policy), createdAt: new Date().toISOString() }].sort(compareScraps)
 }
 
 export function useScraps() {

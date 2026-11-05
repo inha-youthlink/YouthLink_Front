@@ -2,7 +2,8 @@
 import { http, HttpResponse } from 'msw'
 import type { ChatRequest, ChatSession, Message, PolicySummary } from '../../api/types'
 import { createUuid } from '../../shared/lib/uuid'
-import { byAvailability, isClosed, kstNow, lookupSession, matchesRegion, policies, store, toSummary } from '../fixtures'
+import { compareByAvailability } from '../../features/policy/model/policyOrder'
+import { isClosed, kstNow, lookupSession, matchesRegion, policies, store, toSummary } from '../fixtures'
 import { api, errorResponse, readClientId, sessionNotFound, sleep } from '../utils'
 
 const TOKEN_INTERVAL_MS = 30
@@ -44,7 +45,7 @@ function pickPolicies(session: ChatSession | undefined): PolicySummary[] {
     .map(toSummary)
     .filter((p) => !isClosed(p))
     .filter((p) => !session || matchesRegion(p.id, session.profile.region))
-    .sort(byAvailability)
+    .sort(compareByAvailability)
     .slice(0, DEFAULT_CARD_COUNT)
 }
 

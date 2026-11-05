@@ -13,7 +13,8 @@ import { CATEGORY_LABEL, toOptions } from '../../session/model/options'
 import { usePolicySearch } from '../api/queries'
 import { PolicyCard } from './PolicyCard'
 
-const KEYWORD_MAX_LENGTH = 100
+/** 계약 §4.4: 앞뒤 공백을 뺀 50자 이하 */
+const KEYWORD_MAX_LENGTH = 50
 const CATEGORY_OPTIONS = toOptions(CATEGORY_LABEL)
 const SELECT_CLASS =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400'

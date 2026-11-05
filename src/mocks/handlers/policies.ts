@@ -1,6 +1,7 @@
 // 정책 검색·상세 mock 핸들러
 import { http, HttpResponse } from 'msw'
-import { byAvailability, findPolicy, isKnownRegion, matchesRegion, policies, toSummary } from '../fixtures'
+import { compareByAvailability } from '../../features/policy/model/policyOrder'
+import { findPolicy, isKnownRegion, matchesRegion, policies, toSummary } from '../fixtures'
 import { api, errorResponse, readClientId } from '../utils'
 
 const DEFAULT_PAGE_SIZE = 20
@@ -33,7 +34,7 @@ export const policyHandlers = [
       // 고른 시군구 + 그 시도 전체 + 전국 정책(계약 §2.2)
       .filter((p) => !region || matchesRegion(p.id, region))
       .map(toSummary)
-      .sort(byAvailability)
+      .sort(compareByAvailability)
 
     return HttpResponse.json({
       items: matched.slice(page * size, (page + 1) * size),

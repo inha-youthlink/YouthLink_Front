@@ -122,14 +122,6 @@ export function matchesRegion(policyId: string, code: RegionCode): boolean {
   return codes.some((policyCode) => policyCode === code || policyCode === `${sido}000`)
 }
 
-const STATUS_RANK: Record<ApplicationStatus, number> = { OPEN: 0, UPCOMING: 1, ALWAYS_OPEN: 2, UNKNOWN: 3, CLOSED: 4 }
-
-/** 계약 §4.4 정렬: 진행 중 → 예정 → 상시 → 정보 없음 → 마감. 같은 그룹은 마감(예정은 시작) 임박 순 */
-export function byAvailability(a: PolicySummary, b: PolicySummary): number {
-  const date = (p: PolicySummary) => (p.status === 'UPCOMING' ? p.applyStart : p.applyEnd) ?? '9999'
-  return STATUS_RANK[a.status] - STATUS_RANK[b.status] || date(a).localeCompare(date(b))
-}
-
 export function isClosed(policy: PolicySummary): boolean {
   return policy.status === 'CLOSED'
 }

@@ -1,7 +1,8 @@
 // 스크랩 목록·추가·삭제 mock 핸들러 (X-Client-Id별 저장)
 import { bypass, http, HttpResponse } from 'msw'
 import type { PolicySummary, Scrap } from '../../api/types'
-import { byAvailability, findPolicy, kstNow, store, toSummary } from '../fixtures'
+import { compareScraps } from '../../features/policy/model/policyOrder'
+import { findPolicy, kstNow, store, toSummary } from '../fixtures'
 import { api, errorResponse, readClientId } from '../utils'
 
 const MAX_POLICY_ID_LENGTH = 30
@@ -10,11 +11,6 @@ function scrapsOf(clientId: string): Map<string, Scrap> {
   const scraps = store.scraps.get(clientId) ?? new Map<string, Scrap>()
   store.scraps.set(clientId, scraps)
   return scraps
-}
-
-/** 계약 §4.6: 정책 검색과 같은 순서, 같은 그룹·같은 날짜는 최근에 스크랩한 것 먼저 */
-function byScrapOrder(a: Scrap, b: Scrap): number {
-  return byAvailability(a.policy, b.policy) || b.createdAt.localeCompare(a.createdAt)
 }
 
 function isPolicyLike(value: unknown): value is PolicySummary {
@@ -50,7 +46,7 @@ export const scrapHandlers = [
     const clientId = readClientId(request)
     if (clientId instanceof Response) return clientId
 
-    return HttpResponse.json([...scrapsOf(clientId).values()].sort(byScrapOrder))
+    return HttpResponse.json([...scrapsOf(clientId).values()].sort(compareScraps))
   }),
 
   http.post(api('/scraps'), async ({ request }) => {

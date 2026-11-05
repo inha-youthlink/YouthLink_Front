@@ -58,22 +58,6 @@ export function policyDday({ status, applyStart, applyEnd }: DatedStatus): Dday 
   return NO_DDAY
 }
 
-/** 마감일만으로 계산하는 D-day. 스크랩 낙관적 정렬이 아직 쓴다(6단계에서 공용 정렬로 바꾸며 지운다) */
-export function getDday(applyEnd: ISODate | null): Dday {
-  if (applyEnd === null) return { label: '상시', isUrgent: false, isClosed: false }
-
-  const end = toUtcDay(applyEnd)
-  if (end === null) return { label: '', isUrgent: false, isClosed: false }
-
-  const daysLeft = Math.round((end - todayInKst()) / DAY_MS)
-  if (daysLeft < 0) return { label: '마감', isUrgent: false, isClosed: true }
-  return {
-    label: daysLeft === 0 ? 'D-Day' : `D-${daysLeft}`,
-    isUrgent: daysLeft <= URGENT_DAYS,
-    isClosed: false,
-  }
-}
-
 function dotted(date: ISODate): string {
   return date.replaceAll('-', '.')
 }
