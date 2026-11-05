@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './client'
 import { MAX_SSE_EVENT_BYTES, parseSSE, StreamIncompleteError, streamChat } from './sse'
-import type { ChatStreamEvent } from './types'
+import type { ChatStreamEvent, PolicySummary } from './types'
 
 const encoder = new TextEncoder()
 
@@ -140,14 +140,21 @@ describe('streamChat', () => {
   }
 
   const request = { clientMessageId: '11111111-2222-4333-8444-555555555555', content: '주거 지원' }
-  const policy = {
+  const policy: PolicySummary = {
     id: 'P1',
     title: '청년 월세 지원',
     category: 'HOUSING',
-    region: 'SEOUL',
+    regionLabel: '서울특별시',
     applyStart: '2026-09-01',
     applyEnd: '2026-09-30',
+    status: 'OPEN',
+    organization: '서울특별시',
+    sourceUrl: null,
   }
+
+  /** 정상 카드에서 필드 하나만 바꾼 policies 이벤트. undefined면 그 필드를 뺀다 */
+  const policiesChunk = (override: Record<string, unknown>) =>
+    `event: policies\ndata: ${JSON.stringify([{ ...policy, ...override }])}\n\n`
 
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock)
@@ -174,13 +181,13 @@ describe('streamChat', () => {
     expect(headers.get('X-Client-Id')).toBeTruthy()
   })
 
-  it('token → policies → done 순서로 이벤트를 내보내고 token은 JSON 문자열을 푼다', async () => {
+  it('policies → token → done 순서로 이벤트를 내보내고 token은 JSON 문자열을 푼다', async () => {
     fetchMock.mockResolvedValue(
       sseResponse([
-        'event: token\ndata: "서울시 "\n\n',
-        'event: token\ndata: "월세 지원은\\n"\n\n',
-        ':ping\n\n',
         `event: policies\ndata: ${JSON.stringify([policy])}\n\n`,
+        'event: token\ndata: "서울시 "\n\n',
+        ':ping\n\n',
+        'event: token\ndata: "월세 지원은\\n"\n\n',
         'event: done\ndata: {"messageId":"m1"}\n\n',
       ]),
     )
@@ -188,11 +195,31 @@ describe('streamChat', () => {
     const events = await collect(streamChat('s1', request))
 
     expect(events).toEqual<ChatStreamEvent[]>([
+      { type: 'policies', policies: [policy] },
       { type: 'token', text: '서울시 ' },
       { type: 'token', text: '월세 지원은\n' },
-      { type: 'policies', policies: [policy] as never },
       { type: 'done', messageId: 'm1' },
     ])
+  })
+
+  it('category·regionLabel·organization·sourceUrl·날짜가 null인 카드도 받는다', async () => {
+    const sparse: PolicySummary = {
+      ...policy,
+      category: null,
+      regionLabel: null,
+      applyStart: null,
+      applyEnd: null,
+      status: 'UNKNOWN',
+      organization: null,
+      sourceUrl: null,
+    }
+    fetchMock.mockResolvedValue(
+      sseResponse([`event: policies\ndata: ${JSON.stringify([sparse])}\n\n`, 'event: done\ndata: {"messageId":"m1"}\n\n']),
+    )
+
+    const events = await collect(streamChat('s1', request))
+
+    expect(events[0]).toEqual({ type: 'policies', policies: [sparse] })
   })
 
   it('token이 JSON 문자열이 아니면 원문을 그대로 쓴다', async () => {
@@ -281,7 +308,12 @@ describe('streamChat', () => {
   it.each([
     ['policies가 배열이 아님', 'event: policies\ndata: {"id":"P1"}\n\n'],
     ['policies 원소가 null', 'event: policies\ndata: [null]\n\n'],
-    ['policies 원소의 마감일이 문자열이 아님', 'event: policies\ndata: [{"id":"P1","title":"t","category":"JOB","region":"SEOUL","applyStart":null,"applyEnd":20261020}]\n\n'],
+    ['policies 원소의 마감일이 문자열이 아님', policiesChunk({ applyEnd: 20261020 })],
+    ['policies 원소에 status 없음', policiesChunk({ status: undefined })],
+    ['policies 원소의 regionLabel이 문자열이 아님', policiesChunk({ regionLabel: 11000 })],
+    ['policies 원소의 category가 문자열이 아님', policiesChunk({ category: 1 })],
+    ['policies 원소의 organization이 문자열이 아님', policiesChunk({ organization: {} })],
+    ['policies 원소의 sourceUrl이 문자열이 아님', policiesChunk({ sourceUrl: [] })],
     ['done이 null', 'event: done\ndata: null\n\n'],
     ['done에 messageId 없음', 'event: done\ndata: {}\n\n'],
     ['error 형식이 아님', 'event: error\ndata: "실패"\n\n'],

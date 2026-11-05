@@ -1,28 +1,14 @@
-// spec/api-contract.md(v0.3, 백엔드 합의 전) 기준의 가정 계약 타입
+// YouthLink_RAG/docs/api-contract.md v1.0 기준의 공개 API 타입
 
 export type ISODate = string
 export type ISODateTime = string
 
-export type Category = 'JOB' | 'HOUSING' | 'EDUCATION' | 'FINANCE' | 'WELFARE'
+export type Category = 'JOB' | 'HOUSING' | 'EDUCATION' | 'WELFARE' | 'PARTICIPATION'
 
-export type Region =
-  | 'SEOUL'
-  | 'BUSAN'
-  | 'DAEGU'
-  | 'INCHEON'
-  | 'GWANGJU'
-  | 'DAEJEON'
-  | 'ULSAN'
-  | 'SEJONG'
-  | 'GYEONGGI'
-  | 'GANGWON'
-  | 'CHUNGBUK'
-  | 'CHUNGNAM'
-  | 'JEONBUK'
-  | 'JEONNAM'
-  | 'GYEONGBUK'
-  | 'GYEONGNAM'
-  | 'JEJU'
+/** 법정 행정구역 코드 5자리. 시도 전체는 끝 3자리가 000. 쓸 수 있는 값은 GET /regions가 정한다 */
+export type RegionCode = string
+
+export type ApplicationStatus = 'OPEN' | 'ALWAYS_OPEN' | 'UPCOMING' | 'CLOSED' | 'UNKNOWN'
 
 export type MaritalStatus = 'SINGLE' | 'MARRIED'
 
@@ -70,7 +56,7 @@ export type SpecialField =
   | 'NONE'
 
 export interface Profile {
-  region: Region
+  region: RegionCode
   maritalStatus: MaritalStatus
   age: number
   /** 연소득, 단위 만원 */
@@ -83,25 +69,29 @@ export interface Profile {
 
 export interface ChatSession {
   id: string
+  /** 첫 질문 전 "새 대화", 첫 질문 뒤 서버가 질문으로 바꾼다 */
   title: string
-  category: Category
   profile: Profile
   createdAt: ISODateTime
 }
 
 export interface CreateSessionRequest {
-  category: Category
   profile: Profile
 }
 
 export interface PolicySummary {
   id: string
   title: string
-  category: Category
-  region: Region | 'NATIONWIDE'
+  /** 대분류가 여러 개면 첫 번째, 없으면 null */
+  category: Category | null
+  /** 표시 문구("서울특별시 강남구", "경기도 5곳", "전국"). 지역 정보가 없으면 null */
+  regionLabel: string | null
   applyStart: ISODate | null
-  /** null이면 상시 모집 */
   applyEnd: ISODate | null
+  /** 상시·정보 없음·조기 마감은 날짜로 구분할 수 없어 화면은 이 값으로 판단한다 */
+  status: ApplicationStatus
+  organization: string | null
+  sourceUrl: string | null
 }
 
 export interface PolicyDetail extends PolicySummary {
@@ -109,8 +99,8 @@ export interface PolicyDetail extends PolicySummary {
   eligibility: string
   benefits: string
   howToApply: string
-  requiredDocuments: string[]
-  sourceUrl: string | null
+  /** 원문이 자유 문장이라 목록이 아닌 문자열 하나. 비어 있으면 서버가 안내 문구를 넣는다 */
+  requiredDocuments: string
 }
 
 export interface Message {
@@ -134,7 +124,7 @@ export interface Page<T> {
 export interface PolicySearchParams {
   keyword?: string
   category?: Category
-  region?: Region
+  region?: RegionCode
   page?: number
   size?: number
 }
@@ -152,6 +142,19 @@ export interface GuideResult {
 export interface Scrap {
   policy: PolicySummary
   createdAt: ISODateTime
+}
+
+export interface Sigungu {
+  code: RegionCode
+  name: string
+}
+
+export interface SidoRegions {
+  /** 시도 전체 코드("11000") */
+  code: RegionCode
+  name: string
+  /** 첫 항목은 "○○ 전체" */
+  sigungu: Sigungu[]
 }
 
 export interface FieldError {
