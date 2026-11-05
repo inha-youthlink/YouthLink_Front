@@ -21,8 +21,18 @@ function byDeadline(a: Scrap, b: Scrap): number {
 }
 
 /** 상세(PolicyDetail)를 넘겨도 목록 캐시에는 Scrap.policy 모양만 넣는다 */
-function toSummary({ id, title, category, region, applyStart, applyEnd }: PolicySummary): PolicySummary {
-  return { id, title, category, region, applyStart, applyEnd }
+function toSummary({
+  id,
+  title,
+  category,
+  regionLabel,
+  applyStart,
+  applyEnd,
+  status,
+  organization,
+  sourceUrl,
+}: PolicySummary): PolicySummary {
+  return { id, title, category, regionLabel, applyStart, applyEnd, status, organization, sourceUrl }
 }
 
 function withScrap(scraps: Scrap[], policy: PolicySummary, isScrapped: boolean): Scrap[] {

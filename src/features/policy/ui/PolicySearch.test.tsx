@@ -16,9 +16,8 @@ const STREAM_DONE = { timeout: 5000 }
 
 function createHousingSession(): Promise<ChatSession> {
   return createSession({
-    category: 'HOUSING',
     profile: {
-      region: 'SEOUL',
+      region: '11680',
       maritalStatus: 'SINGLE',
       age: 24,
       annualIncome: 2400,
@@ -61,7 +60,8 @@ describe('정책 검색', () => {
     const form = within(dialog)
 
     expect(form.getByRole('radio', { name: '전체' })).toBeChecked()
-    expect(form.getByLabelText('지역')).toHaveValue('')
+    expect(form.getByLabelText('지역 (시도)')).toHaveValue('')
+    expect(form.getByLabelText('지역 (시군구)')).toBeDisabled()
     expect(form.getByRole('status')).toBeEmptyDOMElement()
 
     await user.type(form.getByRole('searchbox', { name: '검색어' }), '월세')
@@ -73,7 +73,7 @@ describe('정책 검색', () => {
     expect(within(results).getByRole('article', { name: '서울시 청년 월세 지원' })).toBeInTheDocument()
   })
 
-  it('채팅 화면에서 열면 그 대화의 카테고리와 지역을 미리 고르고, 조건대로 조회한다', async () => {
+  it('채팅 화면에서 열면 그 대화의 지역을 미리 고르고(분야는 전체), 조건대로 조회한다', async () => {
     const session = await createHousingSession()
     const { user } = renderApp(`/chat/${session.id}`)
     await screen.findByRole('textbox', { name: '질문 입력' })
@@ -81,13 +81,36 @@ describe('정책 검색', () => {
     await withPolicyRequests(async (queries) => {
       const dialog = await openSearch(user)
       const form = within(dialog)
-      expect(form.getByRole('radio', { name: '주거' })).toBeChecked()
-      expect(form.getByLabelText('지역')).toHaveValue('SEOUL')
+      expect(form.getByRole('radio', { name: '전체' })).toBeChecked()
+      // 지역 목록을 받으면 세션 지역(강남구)이 속한 시도를 스스로 찾아 고른다
+      await waitFor(() => expect(form.getByLabelText('지역 (시도)')).toHaveValue('11000'))
+      expect(form.getByLabelText('지역 (시군구)')).toHaveValue('11680')
 
       await user.click(form.getByRole('button', { name: '검색하기' }))
       await expectStatus(dialog, '검색 결과')
 
-      expect(Object.fromEntries(queries[0])).toEqual({ category: 'HOUSING', region: 'SEOUL' })
+      expect(Object.fromEntries(queries[0])).toEqual({ region: '11680' })
+    })
+  })
+
+  it('시도만 고르면 "○○ 전체"로 찾고, 시도를 "전체"로 되돌리면 지역 조건을 뺀다', async () => {
+    const { user } = renderApp()
+    const dialog = await openSearch(user)
+    const form = within(dialog)
+    await form.findByRole('option', { name: '경기도' })
+
+    await withPolicyRequests(async (queries) => {
+      await user.selectOptions(form.getByLabelText('지역 (시도)'), '41000')
+      expect(form.getByLabelText('지역 (시군구)')).toHaveValue('41000')
+      await user.click(form.getByRole('button', { name: '검색하기' }))
+      await expectStatus(dialog, '검색 결과')
+
+      await user.selectOptions(form.getByLabelText('지역 (시도)'), '')
+      await user.click(form.getByRole('button', { name: '검색하기' }))
+      await waitFor(() => expect(queries).toHaveLength(2))
+
+      expect(Object.fromEntries(queries[0])).toEqual({ region: '41000' })
+      expect(Object.fromEntries(queries[1])).toEqual({})
     })
   })
 
@@ -157,8 +180,9 @@ describe('정책 검색', () => {
 
     const detail = await screen.findByRole('dialog', { name: '청년도약계좌' })
     expect(within(detail).getByText('지원 대상')).toBeInTheDocument()
-    expect(within(detail).getByText(/개인소득 7,500만 원 이하/)).toBeInTheDocument()
-    expect(within(detail).getByText('주민등록등본')).toBeInTheDocument()
+    expect(within(detail).getByText(/연소득 7,500만 원 이하/)).toBeInTheDocument()
+    // 제출 서류는 목록이 아니라 문자열 하나(계약 §3.3)
+    expect(within(detail).getByText(/신분증, 주민등록등본/)).toBeInTheDocument()
     const source = within(detail).getByRole('link', { name: /원문 보기/ })
     expect(source).toHaveAttribute('href', 'https://www.youthcenter.go.kr/')
     expect(source).toHaveAttribute('target', '_blank')

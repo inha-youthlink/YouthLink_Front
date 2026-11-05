@@ -3,18 +3,21 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { ApiError } from '../../../api/client'
-import type { Category, ChatSession, PolicySearchParams, Region } from '../../../api/types'
+import type { Category, ChatSession, PolicySearchParams, RegionCode } from '../../../api/types'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { CloseIcon } from '../../../shared/ui/icons'
 import { useUiStore } from '../../../shared/ui/uiStore'
+import { RegionSelect } from '../../region/ui/RegionSelect'
 import { sessionKeys } from '../../session/api/queries'
-import { CATEGORY_LABEL, REGION_LABEL, toOptions } from '../../session/model/options'
+import { CATEGORY_LABEL, toOptions } from '../../session/model/options'
 import { usePolicySearch } from '../api/queries'
 import { PolicyCard } from './PolicyCard'
 
 const KEYWORD_MAX_LENGTH = 100
 const CATEGORY_OPTIONS = toOptions(CATEGORY_LABEL)
-const REGION_OPTIONS = toOptions(REGION_LABEL)
+const SELECT_CLASS =
+  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none disabled:bg-slate-50 disabled:text-slate-400'
+const LABEL_CLASS = 'mb-2 block text-sm font-medium text-slate-700'
 
 export function PolicySearchModal() {
   const isOpen = useUiStore((state) => state.isPolicySearchOpen)
@@ -41,20 +44,23 @@ export function PolicySearchModal() {
   )
 }
 
-/** 채팅 화면에서 열면 그 대화의 카테고리·지역을 미리 고른다(시안). 처음 화면에서는 전체 */
-function useInitialFilters(): { category: Category | ''; region: Region | '' } {
+/**
+ * 채팅 화면에서 열면 그 대화의 지역을 미리 고른다(시안). 처음 화면에서는 전체.
+ * 세션에는 분야가 없어(계약 §4.1) 카테고리는 항상 전체로 시작한다
+ */
+function useInitialRegion(): RegionCode | '' {
   const { sessionId } = useParams()
   const queryClient = useQueryClient()
   const session = sessionId ? queryClient.getQueryData<ChatSession>(sessionKeys.detail(sessionId)) : undefined
-  return { category: session?.category ?? '', region: session?.profile.region ?? '' }
+  return session?.profile.region ?? ''
 }
 
 function PolicySearch() {
   const openPolicyDetail = useUiStore((state) => state.openPolicyDetail)
-  const initial = useInitialFilters()
+  const initialRegion = useInitialRegion()
   const [keyword, setKeyword] = useState('')
-  const [category, setCategory] = useState<Category | ''>(initial.category)
-  const [region, setRegion] = useState<Region | ''>(initial.region)
+  const [category, setCategory] = useState<Category | ''>('')
+  const [region, setRegion] = useState<RegionCode | ''>(initialRegion)
   // 제출한 조건만 조회한다. 입력하는 동안에는 요청하지 않는다
   const [params, setParams] = useState<PolicySearchParams | null>(null)
   const search = usePolicySearch(params)
@@ -125,23 +131,16 @@ function PolicySearch() {
           </div>
         </fieldset>
 
-        <div>
-          <label htmlFor={`${idPrefix}-region`} className="mb-2 block text-sm font-medium text-slate-700">
-            지역
-          </label>
-          <select
-            id={`${idPrefix}-region`}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <RegionSelect
+            idPrefix={`${idPrefix}-region`}
+            label="지역"
             value={region}
-            onChange={(event) => setRegion(event.target.value as Region | '')}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none sm:w-48"
-          >
-            <option value="">전체</option>
-            {REGION_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            onChange={setRegion}
+            allowAll
+            selectClassName={SELECT_CLASS}
+            labelClassName={LABEL_CLASS}
+          />
         </div>
 
         <button

@@ -2,7 +2,7 @@
 import type { PolicySummary } from '../../../api/types'
 import { formatApplyPeriod, getDday } from '../../../shared/lib/dday'
 import { ScrapToggle } from '../../scrap/ui/ScrapToggle'
-import { ddayClass, policyCategoryLabel, policyRegionLabel } from '../model/labels'
+import { ddayClass, policyTags } from '../model/labels'
 
 interface PolicyCardProps {
   policy: PolicySummary
@@ -18,8 +18,9 @@ export function PolicyCard({ policy, onOpenDetail }: PolicyCardProps) {
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-sm font-semibold text-slate-900">{policy.title}</h3>
         <ul aria-label="분류" className="flex shrink-0 gap-2 text-xs text-blue-600">
-          <li>{policyCategoryLabel(policy.category)}</li>
-          <li>{policyRegionLabel(policy.region)}</li>
+          {policyTags(policy).map((tag) => (
+            <li key={tag}>{tag}</li>
+          ))}
         </ul>
       </div>
       <p className="mt-1 text-sm text-slate-700">

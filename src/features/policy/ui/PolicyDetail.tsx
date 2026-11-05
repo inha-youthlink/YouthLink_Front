@@ -10,7 +10,7 @@ import { Skeleton } from '../../../shared/ui/Skeleton'
 import { useUiStore } from '../../../shared/ui/uiStore'
 import { ScrapToggle } from '../../scrap/ui/ScrapToggle'
 import { usePolicy } from '../api/queries'
-import { ddayClass, policyCategoryLabel, policyRegionLabel } from '../model/labels'
+import { ddayClass, policyTags } from '../model/labels'
 
 export function PolicyDetail() {
   const policyId = useUiStore((state) => state.detailPolicyId)
@@ -80,8 +80,9 @@ function PolicyBody({ policy }: { policy: PolicyDetailData }) {
   return (
     <div className="space-y-4 text-sm text-slate-800">
       <ul aria-label="분류" className="flex gap-2 text-xs text-blue-600">
-        <li>{policyCategoryLabel(policy.category)}</li>
-        <li>{policyRegionLabel(policy.region)}</li>
+        {policyTags(policy).map((tag) => (
+          <li key={tag}>{tag}</li>
+        ))}
       </ul>
       <p>
         신청기간 {formatApplyPeriod(policy.applyStart, policy.applyEnd)}
@@ -92,15 +93,8 @@ function PolicyBody({ policy }: { policy: PolicyDetailData }) {
       <Section title="지원 대상">{policy.eligibility}</Section>
       <Section title="지원 내용">{policy.benefits}</Section>
       <Section title="신청 방법">{policy.howToApply}</Section>
-      {policy.requiredDocuments.length > 0 && (
-        <Section title="제출 서류">
-          <ul className="list-disc pl-5">
-            {policy.requiredDocuments.map((doc) => (
-              <li key={doc}>{doc}</li>
-            ))}
-          </ul>
-        </Section>
-      )}
+      {/* 원문이 자유 문장이라 목록이 아닌 문자열 하나다. 비어 있으면 서버가 안내 문구를 넣는다(계약 §3.3) */}
+      <Section title="제출 서류">{policy.requiredDocuments}</Section>
       {sourceUrl && (
         <a
           href={sourceUrl}
