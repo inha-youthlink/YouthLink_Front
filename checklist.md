@@ -107,11 +107,13 @@
 ### 4. 정책 카드·상세
 - [x] 지역은 `regionLabel` 그대로, `category: null`이면 태그 생략(`policyTags`)
 - [x] 상세 `requiredDocuments`를 문자열 하나로 표시(`Section`이 이미 `whitespace-pre-wrap`이라 줄바꿈 유지)
-- [ ] D-day는 `status` 기준(`OPEN` 마감일, `UPCOMING` 시작일, 나머지 없음) + 테스트
-- [ ] 담당 기관 표시, 링크 버튼 문구 "관련 사이트"
-- [ ] 상세: 404면 "정책을 찾을 수 없음" 화면(채팅 기록의 비활성 정책 카드)
-- [ ] 테스트 데이터 정리: `PolicySearch.test.tsx`의 위험 링크 정책 응답이 옛 형식(`FINANCE`, `region`)
-- [ ] 임박 스크랩 토스트를 `status === 'OPEN'` 기준으로
+- [x] D-day는 `status` 기준(`policyDday`: `OPEN` 마감일까지, `UPCOMING` "시작 D-n"·"오늘 시작", 상시·마감은 글자, 정보 없음·모르는 값은 없음) + 테스트
+- [x] 신청기간 문구도 `status` 기준(날짜가 없으면 상시면 "상시 모집", 아니면 "기간 정보 없음")
+- [x] 담당 기관 표시(카드·상세), 링크 문구 "관련 사이트"
+- [x] 상세: 404면 "정책을 찾을 수 없음" 화면(다시 시도·스크랩 없음), 그 밖의 오류는 메시지 + 다시 시도
+- [x] 테스트 데이터 정리: `PolicySearch.test.tsx`의 위험 링크 정책 응답을 v1.0 형식으로
+- [x] 사이드바 스크랩 배지·임박 토스트를 `policyDday` 기준으로(임박은 `OPEN`만)
+- [x] `npm test` 210개, `npm run coverage`(라인 99.6%), `tsc`, `lint`, `build` 통과
 
 ### 5. 채팅
 - [ ] 답변 카드 번호 배지(배열 위치 + 1)
