@@ -77,3 +77,65 @@
 ## 체크포인트
 - [ ] 10주차 1일: 첫 실연동(세션 생성 + chat SSE)
 - [ ] 10주차 2일: Go/No-go (기능별 `VITE_MOCK_FEATURES` 결정, 팀장)
+
+## v1.0 계약 연동 (RAG FastAPI)
+
+기준: `YouthLink_RAG/docs/api-contract.md` v1.0 (2026-11-04). 위 Step 1b의 Vercel·Elastic IP 항목은 k3s 배포로 바뀌어 아래 10단계로 대체한다(결정 이유는 context-notes 2026-11-05).
+
+### 1. 타입 v1.0
+- [ ] `Category` 5개(`FINANCE` 삭제, `PARTICIPATION` 추가), `RegionCode = string`, `ApplicationStatus` 5가지
+- [ ] `ChatSession`·`CreateSessionRequest`에서 `category` 삭제
+- [ ] `PolicySummary`: `region` → `regionLabel: string | null`, `category: Category | null`, `status`·`organization`·`sourceUrl` 추가
+- [ ] `PolicyDetail.requiredDocuments: string`, `SidoRegions` 추가
+- [ ] `sse.ts`의 `isPolicySummary`를 v1.0 필드 기준으로 + 테스트
+- [ ] 타입 오류가 나는 곳은 컴파일만 되게 최소로 맞추고, 화면 동작은 2~8단계에서 바꾼다
+
+### 2. 지역 목록
+- [ ] `GET /api/regions` 엔드포인트·쿼리(한 번 받으면 다시 받지 않음)
+- [ ] 코드 → 표시명 찾기 함수 + 테스트
+- [ ] mock 기능 키 `regions`, 핸들러·고정 데이터
+
+### 3. 세션 생성
+- [ ] 새 채팅에서 관심 분야 선택 제거, 지역은 시도 → 시군구 두 단계
+- [ ] `profileSchema` v1.0 + 테스트
+- [ ] 상단 칩: 지역 이름은 지역 목록에서 찾음, 분야 칩 삭제
+- [ ] 첫 질문 `done` 뒤 세션 목록을 다시 받아 제목 갱신("새 대화" → 질문)
+
+### 4. 정책 카드·상세
+- [ ] 지역은 `regionLabel` 그대로, `category: null`이면 태그 생략
+- [ ] D-day는 `status` 기준(`OPEN` 마감일, `UPCOMING` 시작일, 나머지 없음) + 테스트
+- [ ] 담당 기관 표시, 링크 버튼 문구 "관련 사이트"
+- [ ] 상세: `pre-line`, `requiredDocuments` 문자열, 404면 "정책을 찾을 수 없음" 화면
+- [ ] 임박 스크랩 토스트를 `status === 'OPEN'` 기준으로
+
+### 5. 채팅
+- [ ] 답변 카드 번호 배지(배열 위치 + 1)
+- [ ] `policies`가 첫 `token` 앞에 와도 바로 그리기, mock 이벤트 순서 맞춤
+- [ ] 질문 입력 상한 1,000자
+
+### 6. 스크랩·검색 정렬
+- [ ] 정렬 공용 함수(진행 중 → 예정 → 상시 → 정보 없음 → 마감, 그룹 안 순서 포함) + 테스트
+- [ ] 스크랩 낙관적 갱신과 mock `byAvailability`가 공용 함수 사용
+- [ ] 검색 필터: 두 단계 지역, 카테고리 5개, 세션 카테고리 미리 고르기 삭제
+
+### 7. 오류 표시
+- [ ] 요약 `429`·`502`·`504`에서 `message` 그대로 표시 확인
+
+### 8. mock 전체 v1.0
+- [ ] 고정 데이터·핸들러 v1.0 형식(세션 제목 "새 대화", 상태 5가지, 지역 코드)
+- [ ] `npm test`, `npm run build`, `npm run lint` 통과
+
+### 9. 로컬 실서버 연동
+- [ ] `DEV_API_TARGET`으로 로컬 FastAPI에 붙이고 기능별로 mock을 끄며 확인(가이드 PDF는 mock 유지)
+- [ ] 세션 · 채팅 · 검색 · 상세 · 스크랩 · 추천 · 요약 화면 확인
+- [ ] 백엔드에 "v1.0 반영 완료" 알림 → 과도기 호환 삭제
+
+### 10. k3s 배포·SSE 확인
+- [ ] 배포 저장소 `apps/front/nginx.conf`의 보안 헤더가 `vercel.json`과 같은지 대조(CSP, Referrer-Policy 등)
+- [ ] Traefik → RAG 경로로 SSE 확인: 뼈대(`CHAT_SKELETON_ENABLED=true`) → 실제 RAG (계약 6.3), 결과를 백엔드에 알림
+- [ ] `vercel.json` 삭제 여부 결정
+- [ ] `qa/demo-checklist.md` 실서버 열 채우기
+
+### 11. 문서
+- [ ] `spec/api-contract.md`(v0.3)에 v1.0으로 대체됐다고 표시, `types.ts` 첫 줄 주석
+- [ ] `docs/progress.md`·context-notes의 Spring·Vercel 전제를 FastAPI·k3s로

@@ -159,6 +159,13 @@
 - **리뷰**: 아키텍트·보안·코드 모두 APPROVE. 반영: 스켈레톤 라이브 영역 제거(코드 MEDIUM), `focusInput` 한 번 쓰고 지우기·사이드바 경로 테스트(코드 LOW), mock 끊김 설명을 워커 유휴 종료 원리로 고치고 헤더 상관 삭제(아키텍트 MEDIUM), 시연 전 점검에 대안 ①의 `connect-src`·프로덕션 주소에서 CSP 확인·HSTS·브라우저별 blob PDF 확인 추가.
 - **미반영**: SPA fallback을 `/((?!api/|assets/).*)`로 좁히기(실제 Vercel에서 검증할 수 없어 보류, `/api` rewrite를 넣을 때 함께 판단), 워커 시작 전 남은 등록 해제(효과 미검증), `Cross-Origin-Opener-Policy`·`require-trusted-types-for`(시연 뒤 Report-Only로 시험), S3 호스트 허용 목록·PDF `no-store`(Step 6에서 이월).
 
+## 2026-11-05 — v1.0 계약 연동 계획
+- **기준 문서가 바뀌었다**: 백엔드가 `YouthLink_RAG/docs/api-contract.md` v1.0을 단일 계약으로 확정했다. 프론트 초안 `spec/api-contract.md`(v0.3)는 더 이상 기준이 아니다. 백엔드는 Spring이 아니라 FastAPI다.
+- **배포는 Vercel이 아니라 k3s**: 배포 저장소(`YouthLink_Deploy`)에서 Traefik Ingress가 `/api/*`는 RAG(FastAPI), `/*`는 프론트(nginx + 빌드 결과)로 보낸다. 같은 출처라 상대 경로 `/api`, CSP `connect-src 'self'`를 그대로 쓴다. 보안 헤더는 배포 저장소의 `apps/front/nginx.conf`가 맡는다. 그래서 계약 6.2의 `X-Origin-Secret`(Vercel이 헤더를 붙이는지) 확인은 필요 없고, 대안 ①(sslip.io 직접 연결)도 해당 없다.
+- **순서: 타입·mock을 먼저 v1.0으로, 실서버는 그다음**: 서버가 v0.3 요청도 받아 주지만, 응답의 `regionLabel`·`status`를 지금 화면은 쓰지 않아 반만 맞는다. 타입부터 바꾸면 컴파일 오류가 작업 목록이 된다.
+- **1단계 범위**: 타입을 바꾸면서 생기는 오류는 컴파일만 되게 최소로 막고(예: 지역 표시를 `regionLabel`로), 화면 동작 변경은 해당 단계에서 테스트와 함께 한다.
+- **잠정 결정(사용자 확인 전)**: `UPCOMING` D-day는 마감 D-day와 구분되게 "시작 D-n"으로 표시한다. 번호 배지는 계약대로 채팅 답변 카드에만 단다(검색·스크랩 카드에는 없음).
+
 ## 가정 (백엔드 확인 필요)
 - Spring 서버 Elastic IP와 포트 미정 → `vercel.json`에 `/api` rewrite 미작성.
 - SSE 이벤트 형식(`token`/`policies`/`done`/`error`, `:ping`)은 프론트 제안안이며 미합의.
