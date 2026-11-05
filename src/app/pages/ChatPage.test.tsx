@@ -61,13 +61,15 @@ describe('채팅 화면', () => {
     const { user, input } = await openChat()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('새 대화')
 
-    await user.type(input, '  서울   월세 지원이 궁금해요{Enter}')
+    // mock 답변은 질문을 인용하므로 질문이 짧을수록 스트림이 짧다(커버리지 계측 중 시간 여유)
+    await user.type(input, '  월세   지원  {Enter}')
     await waitFor(() => expect(screen.getByRole('button', { name: '보내기' })).toBeInTheDocument(), STREAM_DONE)
 
     // 서버(mock)는 첫 질문의 공백을 정리해 제목으로 쓴다. 상단 제목과 사이드바 목록이 함께 바뀐다
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('서울 월세 지원이 궁금해요'))
-    expect(screen.getAllByRole('link', { name: /서울 월세 지원이 궁금해요/ }).length).toBeGreaterThan(0)
-  })
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^월세 지원$/))
+    expect(screen.getAllByRole('link', { name: /월세 지원/ }).length).toBeGreaterThan(0)
+    // 답변 전체 스트리밍(30ms 간격) + 제목 재조회까지 기다려 커버리지 계측 중에는 기본 5초를 넘을 수 있다
+  }, 10_000)
 
   it('Shift+Enter는 줄을 바꾸고 보내지 않는다', async () => {
     const { user, input } = await openChat()
