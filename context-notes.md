@@ -201,6 +201,12 @@
 - **오류 표시(7단계)**
   - 요약 패널은 이미 `ApiError.message`를 그대로 보여 주고 있어 코드를 바꾸지 않았다. 429·502·504 JSON 응답과 JSON이 아닌 502(프록시 HTML)를 화면 테스트로 고정했다.
   - mutation은 재시도하지 않는다(TanStack 기본값, `queryClient`는 queries만 재시도 설정). 그래서 429에 `Retry-After`가 와도 자동으로 다시 보내지 않고, 사용자가 다시 누르면 새로 요청한다. 남은 초를 따로 표시하지 않는 이유는 서버 `message`가 이미 안내하기 때문이다.
+- **배포 헤더 대조(10단계)**
+  - `YouthLink_Deploy/apps/front/nginx.conf`의 헤더 5개(CSP, Referrer-Policy, X-Content-Type-Options, X-Frame-Options, Permissions-Policy)는 `vercel.json`과 글자까지 같다. `always`가 붙어 오류 응답에도 붙는다. `location`에 `add_header`가 없어 server 단 헤더가 그대로 상속된다(location에 하나라도 추가하면 상속이 끊기므로 그때는 5개를 다시 적어야 한다).
+  - 배포 이미지(`nginx-unprivileged:1.27-alpine`)에 빌드 결과를 올려 확인했다. `/`, `/chat/abc`(SPA 폴백), 해시 자산, 없는 자산, `mockServiceWorker.js` 모두 200이고 5개 헤더가 붙는다. 없는 자산도 `index.html`(200, text/html)로 가는 것은 Vercel rewrite와 같다.
+  - `/api` 응답은 Traefik이 RAG로 바로 보내 nginx를 거치지 않는다. 그래서 SSE 버퍼링 설정은 nginx에 필요 없고, API 응답 헤더는 RAG `SecurityHeadersMiddleware`가 맡는다.
+  - Vercel과 다른 점은 세 가지다. ① Ingress가 80(HTTP)만 연다. Vercel의 자동 HTTPS·HSTS가 없고, 배포 저장소에 "이후 과제"로 잡혀 있다. ② `Cache-Control`이 없어 배포 직후 브라우저가 이전 `index.html`을 휴리스틱 캐시로 쓸 수 있다(Vercel은 HTML에 `max-age=0, must-revalidate`). ③ `Server: nginx/1.27.5`로 버전이 드러난다. ②·③은 배포 저장소 변경이라 제안만 했다.
+  - HTTP에서 영향을 받는 프론트 기능을 확인했다. `createUuid`는 `randomUUID`가 없을 때를 대비한 폴백이 있다. MSW Service Worker는 보안 컨텍스트에서만 등록되므로 HTTP IP 주소에서 `VITE_MOCK_FEATURES`를 켜면 mock이 시작되지 않고 실서버로 요청한다(`main.tsx`가 실패해도 앱은 띄움). 가이드 PDF를 mock으로 두려면 HTTPS가 먼저다.
 - **SSE 카드 검사**: `category`·`status`는 문자열이면 모르는 코드여도 받는다. 카드 한 장의 낯선 값 때문에 답변 전체를 `INVALID_STREAM_DATA`로 버리지 않게 하려는 것이다(기존 "모르는 코드는 그대로 표시" 원칙과 같음). 그 밖의 nullable 필드는 문자열이나 null인지 확인한다.
 - **잠정 결정(사용자 확인 전)**: `UPCOMING` D-day는 마감 D-day와 구분되게 "시작 D-n"으로 표시한다. 번호 배지는 계약대로 채팅 답변 카드에만 단다(검색·스크랩 카드에는 없음).
 

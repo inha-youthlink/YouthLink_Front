@@ -146,7 +146,8 @@
 - [ ] 백엔드에 "v1.0 반영 완료" 알림 → 과도기 호환 삭제
 
 ### 10. k3s 배포·SSE 확인
-- [ ] 배포 저장소 `apps/front/nginx.conf`의 보안 헤더가 `vercel.json`과 같은지 대조(CSP, Referrer-Policy 등)
+- [x] 배포 저장소 `apps/front/nginx.conf`의 보안 헤더가 `vercel.json`과 같은지 대조(CSP, Referrer-Policy 등): 5개 모두 같음, 배포용 nginx 이미지로 띄워 `/`·SPA 경로·자산·없는 자산·MSW 워커 응답 모두 5개 헤더 확인
+- [ ] (배포 저장소 제안) `index.html` 캐시 정책, `server_tokens off`. HTTPS는 배포 저장소 "이후 과제"
 - [ ] Traefik → RAG 경로로 SSE 확인: 뼈대(`CHAT_SKELETON_ENABLED=true`) → 실제 RAG (계약 6.3), 결과를 백엔드에 알림
 - [ ] `vercel.json` 삭제 여부 결정
 - [ ] `qa/demo-checklist.md` 실서버 열 채우기
