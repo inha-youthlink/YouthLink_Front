@@ -140,6 +140,7 @@
 - [x] `npm test`(202개), `npm run build`, `npm run lint`, `tsc` 통과 (2026-11-05)
 
 ### 9. 로컬 실서버 연동
+> 대기(2026-11-05): 운영 DB 적재 전이고 임베딩 권한이 없음. 로컬 도커 DB(`youthlink-pg`)는 정책·임베딩은 있으나 `region`·지역 뷰·`policy_scrap`·`chat_current_policy`가 없어(ETL 마이그레이션 미적용) 그대로는 못 붙음. 운영 적재가 끝나면 진행
 - [ ] `DEV_API_TARGET`으로 로컬 FastAPI에 붙이고 기능별로 mock을 끄며 확인(가이드 PDF는 mock 유지)
 - [ ] 세션 · 채팅 · 검색 · 상세 · 스크랩 · 추천 · 요약 화면 확인
 - [ ] 백엔드에 "v1.0 반영 완료" 알림 → 과도기 호환 삭제
