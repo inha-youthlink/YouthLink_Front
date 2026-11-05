@@ -1,6 +1,6 @@
 // VITE_MOCK_FEATURES 값을 mock 기능 키 목록으로 해석한다
 
-export const MOCK_FEATURES = ['sessions', 'chat', 'policies', 'summary', 'guides', 'scraps'] as const
+export const MOCK_FEATURES = ['sessions', 'chat', 'policies', 'regions', 'summary', 'guides', 'scraps'] as const
 
 export type MockFeature = (typeof MOCK_FEATURES)[number]
 

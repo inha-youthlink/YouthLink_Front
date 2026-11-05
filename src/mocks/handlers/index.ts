@@ -4,6 +4,7 @@ import type { MockFeature } from '../features'
 import { chatHandlers } from './chat'
 import { guideHandlers } from './guides'
 import { policyHandlers } from './policies'
+import { regionHandlers } from './regions'
 import { scrapHandlers } from './scraps'
 import { sessionHandlers } from './sessions'
 import { summaryHandlers } from './summary'
@@ -12,6 +13,7 @@ export const handlersByFeature: Record<MockFeature, HttpHandler[]> = {
   sessions: sessionHandlers,
   chat: chatHandlers,
   policies: policyHandlers,
+  regions: regionHandlers,
   summary: summaryHandlers,
   guides: guideHandlers,
   scraps: scrapHandlers,
