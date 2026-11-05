@@ -57,6 +57,79 @@ describe('채팅 화면', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: '보내기' })).toBeInTheDocument(), STREAM_DONE)
   })
 
+  it('답변 카드에 배열 순서대로 1부터 번호 배지를 달고, 본문 번호 목록과 같은 순서다', async () => {
+    const { user, input } = await openChat()
+    await user.type(input, '정책 알려줘{Enter}')
+
+    const log = await screen.findByRole('log', { name: '대화 내용' })
+    await within(log).findByText(/mock 응답/, {}, STREAM_DONE)
+    const cards = within(log).getByRole('list', { name: '참조 정책' })
+    // 순서가 뜻을 가지므로 번호 목록(ol)으로 둔다. 화면 읽기 프로그램도 "1번째 항목"처럼 읽는다
+    expect(cards.tagName).toBe('OL')
+    // 카드 안의 분류 태그도 listitem이라 번호 목록의 바로 아래 항목만 센다
+    const items = within(cards)
+      .getAllByRole('listitem')
+      .filter((item) => item.parentElement === cards)
+    expect(items.length).toBeGreaterThan(1)
+    items.forEach((item, index) => expect(within(item).getByText(String(index + 1))).toHaveAttribute('aria-hidden', 'true'))
+    // mock 본문은 "1. **정책명**" 순서로 소개한다
+    const bodyTitles = [...log.querySelectorAll('strong')].map((el) => el.textContent)
+    const cardTitles = items.map((item) => within(item).getByRole('article').getAttribute('aria-label'))
+    expect(bodyTitles).toEqual(cardTitles)
+  })
+
+  it('policies가 첫 token보다 먼저 오면 본문을 받기 전에 카드부터 보여 준다', async () => {
+    let releaseTokens = () => {}
+    const tokensAllowed = new Promise<void>((resolve) => (releaseTokens = resolve))
+    const card = {
+      id: 'P-FIRST',
+      title: '먼저 오는 카드',
+      category: 'HOUSING',
+      regionLabel: '전국',
+      applyStart: null,
+      applyEnd: null,
+      status: 'ALWAYS_OPEN',
+      organization: null,
+      sourceUrl: null,
+    }
+    server.use(
+      http.post(CHAT_URL, () => {
+        const stream = new ReadableStream<Uint8Array>({
+          async start(controller) {
+            controller.enqueue(encoder.encode(`event: policies\ndata: ${JSON.stringify([card])}\n\n`))
+            await tokensAllowed
+            controller.enqueue(encoder.encode('event: token\ndata: "1. 먼저 오는 카드"\n\n'))
+            controller.enqueue(encoder.encode('event: done\ndata: {"messageId":"m-first"}\n\n'))
+            controller.close()
+          },
+        })
+        return new HttpResponse(stream, { headers: { 'Content-Type': 'text/event-stream' } })
+      }),
+    )
+    const { user, input } = await openChat()
+    await user.type(input, '카드 먼저{Enter}')
+
+    const log = screen.getByRole('log', { name: '대화 내용' })
+    expect(await within(log).findByRole('article', { name: '먼저 오는 카드' })).toBeInTheDocument()
+    expect(within(log).getByText('답변을 준비하고 있어요…')).toBeInTheDocument()
+
+    releaseTokens()
+    expect(await within(log).findByText('먼저 오는 카드', { selector: 'li' })).toBeInTheDocument()
+  })
+
+  it('질문은 1,000자까지 받고, 상한에 가까워지면 글자 수를 보여 준다', async () => {
+    const { user, input } = await openChat()
+
+    expect(input).toHaveAttribute('maxLength', '1000')
+    expect(screen.queryByText(/\/ 1,000자/)).not.toBeInTheDocument()
+
+    await user.click(input)
+    await user.paste('가'.repeat(1005))
+
+    expect(input).toHaveValue('가'.repeat(1000))
+    expect(screen.getByText('1,000 / 1,000자')).toBeInTheDocument()
+  })
+
   it('첫 질문의 답변을 받으면 "새 대화" 제목을 서버가 바꾼 제목으로 갱신한다', async () => {
     const { user, input } = await openChat()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('새 대화')

@@ -124,14 +124,15 @@ const AssistantMessage = memo(function AssistantMessage({
       ) : (
         isStreaming && <p className="text-sm text-slate-400">답변을 준비하고 있어요…</p>
       )}
+      {/* 카드 순서 = 본문이 소개한 순서라 번호 목록으로 둔다. 번호는 답변마다 1부터(계약 §5.3) */}
       {policies && policies.length > 0 && (
-        <ul aria-label="참조 정책" className="mt-3 grid max-w-xl gap-2">
-          {policies.map((policy) => (
+        <ol aria-label="참조 정책" className="mt-3 grid max-w-xl gap-2">
+          {policies.map((policy, index) => (
             <li key={policy.id}>
-              <PolicyCard policy={policy} onOpenDetail={openPolicyDetail} />
+              <PolicyCard policy={policy} onOpenDetail={openPolicyDetail} badgeNumber={index + 1} />
             </li>
           ))}
-        </ul>
+        </ol>
       )}
     </div>
   )

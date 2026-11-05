@@ -1,8 +1,14 @@
-// 질문 입력창: Enter 전송, Shift+Enter 줄바꿈(한글 조합 중 Enter는 무시), 답변 중에는 중단 버튼
+// 질문 입력창: Enter 전송, Shift+Enter 줄바꿈(한글 조합 중 Enter는 무시), 1,000자 상한, 답변 중에는 중단 버튼
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ChatStreamStatus } from '../hooks/useChatStream'
 
 const MAX_HEIGHT_PX = 160
+/** 질문 상한(계약 §5.1: 앞뒤 공백을 지운 뒤 1~1,000자). 입력 그대로를 막으면 지운 값도 넘지 않는다 */
+const QUESTION_MAX_LENGTH = 1000
+/** 이 글자 수부터 남은 양을 보여 준다(붙여 넣은 글이 잘린 것을 알 수 있게) */
+const COUNTER_FROM_LENGTH = 900
+
+const formatCount = (count: number) => count.toLocaleString('ko-KR')
 
 interface ChatInputProps {
   status: ChatStreamStatus
@@ -17,7 +23,9 @@ export function ChatInput({ status, onSend, onStop, autoFocus = false }: ChatInp
   const [value, setValue] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const inputId = useId()
+  const counterId = useId()
   const isStreaming = status === 'streaming'
+  const showCounter = value.length >= COUNTER_FROM_LENGTH
 
   // 내용에 맞춰 높이를 늘리되 일정 높이부터는 스크롤한다
   useLayoutEffect(() => {
@@ -58,11 +66,23 @@ export function ChatInput({ status, onSend, onStop, autoFocus = false }: ChatInp
         autoFocus={autoFocus}
         rows={1}
         value={value}
+        maxLength={QUESTION_MAX_LENGTH}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={handleKeyDown}
+        aria-describedby={showCounter ? counterId : undefined}
         placeholder="무엇이든 물어보세요"
         className="min-h-6 flex-1 resize-none bg-transparent py-1.5 text-sm outline-none placeholder:text-slate-400"
       />
+      {showCounter && (
+        <span
+          id={counterId}
+          className={`shrink-0 self-center text-xs whitespace-nowrap ${
+            value.length >= QUESTION_MAX_LENGTH ? 'font-semibold text-red-600' : 'text-slate-400'
+          }`}
+        >
+          {formatCount(value.length)} / {formatCount(QUESTION_MAX_LENGTH)}자
+        </span>
+      )}
       {isStreaming ? (
         <button
           type="button"

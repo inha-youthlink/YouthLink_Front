@@ -8,15 +8,30 @@ interface PolicyCardProps {
   policy: PolicySummary
   /** 넘기면 '상세보기' 버튼을 보여 준다 */
   onOpenDetail?: (policyId: string) => void
+  /**
+   * 채팅 답변 카드의 번호(policies 배열 위치 + 1, 계약 §5.3). 본문의 "1. 2. 3."과 같아 "두 번째 거"처럼 가리킬 수 있다.
+   * 순서는 감싸는 번호 목록(ol)이 화면 읽기 프로그램에 전하므로 배지 글자는 읽지 않게 숨긴다
+   */
+  badgeNumber?: number
 }
 
-export function PolicyCard({ policy, onOpenDetail }: PolicyCardProps) {
+export function PolicyCard({ policy, onOpenDetail, badgeNumber }: PolicyCardProps) {
   const dday = policyDday(policy)
 
   return (
     <article aria-label={policy.title} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
-        <h3 className="text-sm font-semibold text-slate-900">{policy.title}</h3>
+        <div className="flex min-w-0 items-start gap-2">
+          {badgeNumber !== undefined && (
+            <span
+              aria-hidden="true"
+              className="flex size-5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white"
+            >
+              {badgeNumber}
+            </span>
+          )}
+          <h3 className="text-sm font-semibold text-slate-900">{policy.title}</h3>
+        </div>
         <ul aria-label="분류" className="flex shrink-0 gap-2 text-xs text-blue-600">
           {policyTags(policy).map((tag) => (
             <li key={tag}>{tag}</li>
