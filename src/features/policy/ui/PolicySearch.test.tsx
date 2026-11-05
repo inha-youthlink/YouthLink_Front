@@ -183,7 +183,9 @@ describe('정책 검색', () => {
     expect(within(detail).getByText(/연소득 7,500만 원 이하/)).toBeInTheDocument()
     // 제출 서류는 목록이 아니라 문자열 하나(계약 §3.3)
     expect(within(detail).getByText(/신분증, 주민등록등본/)).toBeInTheDocument()
-    const source = within(detail).getByRole('link', { name: /원문 보기/ })
+    expect(within(detail).getByText(/금융위원회/)).toBeInTheDocument()
+    // 절반 이상이 기관 홈페이지 첫 화면이라 "신청하기"가 아닌 중립 문구(계약 §3.2)
+    const source = within(detail).getByRole('link', { name: /관련 사이트/ })
     expect(source).toHaveAttribute('href', 'https://www.youthcenter.go.kr/')
     expect(source).toHaveAttribute('target', '_blank')
     expect(source).toHaveAttribute('rel', 'noopener noreferrer')
@@ -193,6 +195,26 @@ describe('정책 검색', () => {
     expect(screen.queryByRole('dialog', { name: '청년도약계좌' })).not.toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: '정책 검색' })).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: '상세보기' })).toHaveFocus()
+  })
+
+  it('카드의 D-day는 신청 상태로 정하고, 담당 기관을 보여 준다', async () => {
+    const { user } = renderApp()
+    const dialog = await openSearch(user)
+    const form = within(dialog)
+    await user.click(form.getByRole('button', { name: '검색하기' }))
+    const card = async (name: string) => form.findByRole('article', { name })
+
+    // 예정은 시작일까지(mock: 3일 뒤 시작)
+    expect(within(await card('청년 마음건강 지원')).getByText('시작 D-3')).toBeInTheDocument()
+    expect(within(await card('청년 마음건강 지원')).getByText(/경기도/, { selector: 'p' })).toBeInTheDocument()
+    // 정보 없음은 D-day 없이 기간 문구만
+    const unknown = await card('청년정책 서포터즈')
+    expect(within(unknown).getByText(/기간 정보 없음/)).toBeInTheDocument()
+    expect(within(unknown).queryByText(/^D-|상시|마감/)).not.toBeInTheDocument()
+    // 조기 마감은 기간이 남아 있어도 마감, 대분류가 없으면 분류 태그는 지역만
+    const closed = await card('마포구 청년 공간 대관')
+    expect(within(closed).getByText('마감')).toBeInTheDocument()
+    expect(within(within(closed).getByRole('list', { name: '분류' })).getAllByRole('listitem')).toHaveLength(1)
   })
 
   it('다른 화면으로 이동하면 열려 있던 검색과 상세를 닫는다', async () => {
@@ -217,7 +239,8 @@ describe('정책 상세', () => {
     await user.click(within(card).getByRole('button', { name: '상세보기' }))
   }
 
-  it('없는 정책이면 찾을 수 없다고 알린다', async () => {
+  it('없는·내려간 정책이면 "정책을 찾을 수 없음" 화면을 보여 주고 다시 시도는 두지 않는다', async () => {
+    // 비활성 정책도 채팅 기록 카드에는 남아 있어 누르면 404가 온다(계약 §4.4)
     server.use(
       http.get(POLICY_URL, () =>
         HttpResponse.json({ code: 'POLICY_NOT_FOUND', message: '정책을 찾을 수 없습니다.' }, { status: 404 }),
@@ -226,8 +249,25 @@ describe('정책 상세', () => {
     const { user } = renderApp()
     await openDetailFromSearch(user)
 
-    const detail = screen.getByRole('dialog', { name: '정책 상세' })
+    const detail = screen.getByRole('dialog', { name: '정책을 찾을 수 없음' })
     expect(await within(detail).findByRole('alert')).toHaveTextContent('정책을 찾을 수 없어요.')
+    expect(within(detail).getByText(/더 이상 제공되지 않는 정책/)).toBeInTheDocument()
+    expect(within(detail).queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument()
+    expect(within(detail).queryByRole('button', { name: '스크랩' })).not.toBeInTheDocument()
+  })
+
+  it('서버 오류는 메시지와 다시 시도 버튼을 보여 준다', async () => {
+    server.use(
+      http.get(POLICY_URL, () =>
+        HttpResponse.json({ code: 'INVALID_CLIENT_ID', message: '사용자 식별값이 올바르지 않습니다.' }, { status: 400 }),
+      ),
+    )
+    const { user } = renderApp()
+    await openDetailFromSearch(user)
+
+    const detail = screen.getByRole('dialog', { name: '정책 상세' })
+    expect(await within(detail).findByRole('alert')).toHaveTextContent('사용자 식별값이 올바르지 않습니다.')
+    expect(within(detail).getByRole('button', { name: '다시 시도' })).toBeInTheDocument()
   })
 
   it('원문 주소가 http(s)가 아니면 링크를 만들지 않고, 서버 텍스트의 HTML은 글자로 보여 준다', async () => {
@@ -236,15 +276,17 @@ describe('정책 상세', () => {
         HttpResponse.json({
           id: String(params.policyId),
           title: '위험한 링크 정책',
-          category: 'FINANCE',
-          region: 'NATIONWIDE',
+          category: 'WELFARE',
+          regionLabel: '전국',
           applyStart: null,
           applyEnd: null,
+          status: 'ALWAYS_OPEN',
+          organization: null,
           summary: '<b>굵게</b> 요약',
-          eligibility: '누구나',
+          eligibility: '- 나이: 제한 없음',
           benefits: '없음',
           howToApply: '없음',
-          requiredDocuments: [],
+          requiredDocuments: '공고에 나와 있지 않아요. 정책을 운영하는 기관에 문의해 주세요.',
           sourceUrl: 'javascript:alert(1)',
         }),
       ),

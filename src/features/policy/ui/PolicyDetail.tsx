@@ -2,7 +2,7 @@
 import { useId, type ReactNode } from 'react'
 import { ApiError } from '../../../api/client'
 import type { PolicyDetail as PolicyDetailData } from '../../../api/types'
-import { formatApplyPeriod, getDday } from '../../../shared/lib/dday'
+import { formatApplyPeriod, policyDday } from '../../../shared/lib/dday'
 import { toSafeUrl } from '../../../shared/lib/safeUrl'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { CloseIcon } from '../../../shared/ui/icons'
@@ -30,15 +30,20 @@ interface ContentProps {
   onClose: () => void
 }
 
+function isNotFound(error: Error | null): boolean {
+  return error instanceof ApiError && error.status === 404
+}
+
 function PolicyDetailContent({ policyId, titleId, onClose }: ContentProps) {
   const policy = usePolicy(policyId)
+  const notFound = isNotFound(policy.error)
 
   return (
     <>
       {/* 모바일 풀스크린에서는 배경을 눌러 닫을 수 없으므로, 본문이 길어도 닫기 버튼이 보이게 헤더를 고정한다 */}
       <div className="sticky -top-6 z-10 -mx-6 -mt-6 mb-4 flex items-start justify-between gap-3 bg-white px-6 pt-6 pb-3">
         <h2 id={titleId} className="text-lg font-semibold text-slate-900">
-          {policy.data?.title ?? '정책 상세'}
+          {policy.data?.title ?? (notFound ? '정책을 찾을 수 없음' : '정책 상세')}
         </h2>
         <div className="flex shrink-0 items-center gap-1">
           {policy.data && <ScrapToggle policy={policy.data} />}
@@ -54,6 +59,14 @@ function PolicyDetailContent({ policyId, titleId, onClose }: ContentProps) {
       </div>
       {policy.isPending ? (
         <Skeleton lines={5} label="정책 정보를 불러오는 중…" />
+      ) : notFound ? (
+        // 온통청년에서 내려간 정책도 채팅 기록 카드에는 남아 있어 누르면 여기로 온다(계약 §4.4). 다시 받아도 같으므로 다시 시도는 두지 않는다
+        <div role="alert" className="space-y-1 text-sm">
+          <p className="font-medium text-slate-900">정책을 찾을 수 없어요.</p>
+          <p className="text-slate-600">
+            신청이 끝났거나 더 이상 제공되지 않는 정책일 수 있어요. 정책 검색에서 비슷한 정책을 찾아보세요.
+          </p>
+        </div>
       ) : policy.isError ? (
         <div role="alert" className="text-sm text-red-600">
           <p>{detailErrorMessage(policy.error)}</p>
@@ -69,12 +82,12 @@ function PolicyDetailContent({ policyId, titleId, onClose }: ContentProps) {
 }
 
 function detailErrorMessage(error: Error): string {
-  if (error instanceof ApiError) return error.status === 404 ? '정책을 찾을 수 없어요.' : error.message
+  if (error instanceof ApiError) return error.message
   return '정책 정보를 불러오지 못했어요. 다시 시도해 주세요.'
 }
 
 function PolicyBody({ policy }: { policy: PolicyDetailData }) {
-  const dday = getDday(policy.applyEnd)
+  const dday = policyDday(policy)
   const sourceUrl = toSafeUrl(policy.sourceUrl)
 
   return (
@@ -85,9 +98,10 @@ function PolicyBody({ policy }: { policy: PolicyDetailData }) {
         ))}
       </ul>
       <p>
-        신청기간 {formatApplyPeriod(policy.applyStart, policy.applyEnd)}
+        신청기간 {formatApplyPeriod(policy)}
         {dday.label && <span className={`ml-2 whitespace-nowrap ${ddayClass(dday)}`}>{dday.label}</span>}
       </p>
+      {policy.organization && <p className="text-slate-600">담당 기관 {policy.organization}</p>}
       {/* 서버 텍스트는 마크다운·HTML로 해석하지 않고 그대로 보여 준다 */}
       <Section title="한눈에 보기">{policy.summary}</Section>
       <Section title="지원 대상">{policy.eligibility}</Section>
@@ -102,7 +116,8 @@ function PolicyBody({ policy }: { policy: PolicyDetailData }) {
           rel="noopener noreferrer"
           className="inline-block rounded-lg border border-blue-200 px-4 py-2 text-blue-700 hover:bg-blue-50"
         >
-          원문 보기<span className="sr-only">(새 창)</span>
+          {/* 절반 이상이 기관 홈페이지 첫 화면이라 "신청하기" 대신 중립 문구(계약 §3.2) */}
+          관련 사이트<span className="sr-only">(새 창)</span>
         </a>
       )}
     </div>

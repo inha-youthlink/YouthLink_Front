@@ -1,6 +1,6 @@
 // 사이드바 '스크랩' 섹션: 스크랩한 정책과 D-day(7일 이하는 빨간 배지). 누르면 상세를 연다
 import { useId } from 'react'
-import { getDday } from '../../../shared/lib/dday'
+import { policyDday } from '../../../shared/lib/dday'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { useUiStore } from '../../../shared/ui/uiStore'
 import { useScraps } from '../api/queries'
@@ -30,7 +30,7 @@ export function ScrapList() {
       ) : (
         <ul className="space-y-0.5">
           {scraps.data.map(({ policy }) => {
-            const dday = getDday(policy.applyEnd)
+            const dday = policyDday(policy)
             return (
               <li key={policy.id}>
                 <button
