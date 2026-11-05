@@ -83,29 +83,34 @@
 기준: `YouthLink_RAG/docs/api-contract.md` v1.0 (2026-11-04). 위 Step 1b의 Vercel·Elastic IP 항목은 k3s 배포로 바뀌어 아래 10단계로 대체한다(결정 이유는 context-notes 2026-11-05).
 
 ### 1. 타입 v1.0
-- [ ] `Category` 5개(`FINANCE` 삭제, `PARTICIPATION` 추가), `RegionCode = string`, `ApplicationStatus` 5가지
-- [ ] `ChatSession`·`CreateSessionRequest`에서 `category` 삭제
-- [ ] `PolicySummary`: `region` → `regionLabel: string | null`, `category: Category | null`, `status`·`organization`·`sourceUrl` 추가
-- [ ] `PolicyDetail.requiredDocuments: string`, `SidoRegions` 추가
-- [ ] `sse.ts`의 `isPolicySummary`를 v1.0 필드 기준으로 + 테스트
-- [ ] 타입 오류가 나는 곳은 컴파일만 되게 최소로 맞추고, 화면 동작은 2~8단계에서 바꾼다
+- [x] `Category` 5개(`FINANCE` 삭제, `PARTICIPATION` 추가), `RegionCode = string`, `ApplicationStatus` 5가지
+- [x] `ChatSession`·`CreateSessionRequest`에서 `category` 삭제
+- [x] `PolicySummary`: `region` → `regionLabel: string | null`, `category: Category | null`, `status`·`organization`·`sourceUrl` 추가
+- [x] `PolicyDetail.requiredDocuments: string`, `SidoRegions` 추가
+- [x] `sse.ts`의 `isPolicySummary`를 v1.0 필드 기준으로 + 테스트(36개 통과)
+- [x] 타입 변경으로 생긴 `tsc` 오류 58개(20개 파일)를 2·3·8단계와 4·6단계 일부에서 해소. 빌드가 통과한 뒤 파일 묶음별로 커밋
 
 ### 2. 지역 목록
-- [ ] `GET /api/regions` 엔드포인트·쿼리(한 번 받으면 다시 받지 않음)
-- [ ] 코드 → 표시명 찾기 함수 + 테스트
-- [ ] mock 기능 키 `regions`, 핸들러·고정 데이터
+- [x] `GET /api/regions` 엔드포인트(`api/endpoints/regions.ts`)·쿼리(`features/region/api/queries.ts`, 한 번 받으면 다시 받지 않음)
+- [x] 코드 → 표시명 찾기 함수(`features/region/model/regionName.ts`) + 테스트 3개
+- [x] mock 기능 키 `regions`, 핸들러·합성 고정 데이터(`mocks/regions.ts`) + 통합 테스트 1개
+- [ ] 배포 시 `VITE_MOCK_FEATURES`에 기능 키 `regions`가 생긴 것을 Go/No-go 때 함께 정한다(실서버를 쓰면 빼면 됨)
 
 ### 3. 세션 생성
-- [ ] 새 채팅에서 관심 분야 선택 제거, 지역은 시도 → 시군구 두 단계
-- [ ] `profileSchema` v1.0 + 테스트
-- [ ] 상단 칩: 지역 이름은 지역 목록에서 찾음, 분야 칩 삭제
-- [ ] 첫 질문 `done` 뒤 세션 목록을 다시 받아 제목 갱신("새 대화" → 질문)
+- [x] 새 채팅에서 관심 분야 선택 제거, 지역은 시도 → 시군구 두 단계(`features/region/ui/RegionSelect.tsx`, 6단계 검색 필터에서도 씀)
+- [x] `profileSchema` v1.0(지역 5자리 형식, 연소득 상한 1,000,000) + 테스트 통과
+- [x] 상단 칩: 지역 이름은 지역 목록에서 찾음, 분야 칩 삭제
+- [x] 첫 질문 `done` 뒤 제목이 "새 대화"면 목록·단건을 다시 받아 갱신(`refreshNewSessionTitle`), mock이 첫 질문으로 제목을 정함
+- [x] mock 세션: `category` 삭제, 목록에 없는 지역 코드는 400 + `details`
+- [x] 화면 테스트(`NewChatModal`, `ChatPage` 제목 갱신)로 확인 — 8단계 mock 데이터와 6·4단계 일부(검색 지역 필터, 카드 태그)를 먼저 해서 풀었다
 
 ### 4. 정책 카드·상세
-- [ ] 지역은 `regionLabel` 그대로, `category: null`이면 태그 생략
+- [x] 지역은 `regionLabel` 그대로, `category: null`이면 태그 생략(`policyTags`)
+- [x] 상세 `requiredDocuments`를 문자열 하나로 표시(`Section`이 이미 `whitespace-pre-wrap`이라 줄바꿈 유지)
 - [ ] D-day는 `status` 기준(`OPEN` 마감일, `UPCOMING` 시작일, 나머지 없음) + 테스트
 - [ ] 담당 기관 표시, 링크 버튼 문구 "관련 사이트"
-- [ ] 상세: `pre-line`, `requiredDocuments` 문자열, 404면 "정책을 찾을 수 없음" 화면
+- [ ] 상세: 404면 "정책을 찾을 수 없음" 화면(채팅 기록의 비활성 정책 카드)
+- [ ] 테스트 데이터 정리: `PolicySearch.test.tsx`의 위험 링크 정책 응답이 옛 형식(`FINANCE`, `region`)
 - [ ] 임박 스크랩 토스트를 `status === 'OPEN'` 기준으로
 
 ### 5. 채팅
@@ -116,14 +121,18 @@
 ### 6. 스크랩·검색 정렬
 - [ ] 정렬 공용 함수(진행 중 → 예정 → 상시 → 정보 없음 → 마감, 그룹 안 순서 포함) + 테스트
 - [ ] 스크랩 낙관적 갱신과 mock `byAvailability`가 공용 함수 사용
-- [ ] 검색 필터: 두 단계 지역, 카테고리 5개, 세션 카테고리 미리 고르기 삭제
+- [x] 검색 필터: 두 단계 지역(`RegionSelect allowAll`, 시도만 고르면 "○○ 전체"), 카테고리 5개, 세션 카테고리 미리 고르기 삭제(지역은 세션 프로필로 미리 고름)
+- [ ] 검색어 상한을 계약대로 50자로(지금 100자)
 
 ### 7. 오류 표시
 - [ ] 요약 `429`·`502`·`504`에서 `message` 그대로 표시 확인
 
 ### 8. mock 전체 v1.0
-- [ ] 고정 데이터·핸들러 v1.0 형식(세션 제목 "새 대화", 상태 5가지, 지역 코드)
-- [ ] `npm test`, `npm run build`, `npm run lint` 통과
+- [x] 고정 데이터·핸들러 v1.0 형식(세션 제목 "새 대화", 상태 5가지, 지역 코드·필터 범위, `regionLabel` 문구, 조기 마감·정보 없음·대분류 없음 정책)
+- [x] 채팅 mock: `policies`를 첫 `token` 앞에, 재전송도 같은 순서, 본문 번호 목록, 카드 없는 답변은 `[]`, 카드 3개
+- [x] 요약 mock: 대화 없으면 "아직 나눈 대화가 없습니다.", 추천은 프로필 지역 + 최근 답변 분야, 마감 제외, 최대 10개
+- [x] 스크랩 mock: 검색과 같은 정렬 + 같으면 최근 스크랩 먼저, `policyId` 1~30자 검증
+- [x] `npm test`(202개), `npm run build`, `npm run lint`, `tsc` 통과 (2026-11-05)
 
 ### 9. 로컬 실서버 연동
 - [ ] `DEV_API_TARGET`으로 로컬 FastAPI에 붙이고 기능별로 mock을 끄며 확인(가이드 PDF는 mock 유지)
