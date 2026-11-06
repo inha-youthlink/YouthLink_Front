@@ -10,7 +10,7 @@ export function HomePage() {
       <img src="/YouthLink_Logo.png" alt="" className="w-48 max-w-full sm:w-60" />
       <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">나에게 맞는 청년 정책을 찾아보세요</h1>
       <p className="max-w-md text-sm text-slate-600">
-        관심 분야와 프로필을 알려 주시면, 받을 수 있는 정책과 신청 방법을 대화로 안내해 드려요.
+        프로필을 알려 주시면, 받을 수 있는 정책과 신청 방법을 대화로 안내해 드려요.
       </p>
       <button
         type="button"
