@@ -71,4 +71,8 @@
 
 ## 백엔드에 확인할 것
 - 가이드 PDF: presigned URL 만료 10분 이하, 응답 `Cache-Control: no-store`·`Content-Type: application/pdf`(공용 PC에 민감정보 PDF가 남지 않게), 버킷 도메인(정해지면 `toSafePdfUrl` 허용 목록 검토).
-- `GET /sessions`처럼 X-Client-Id마다 다른 응답에 `Cache-Control: no-store` 또는 `Vary: X-Client-Id`.
+
+## 실서버 연동에서 알게 된 것
+- 뼈대 모드(`CHAT_SKELETON_ENABLED=true`)는 질문도 저장하지 않는다. 그래서 답변 중단 뒤 이력을 다시 받으면 질문 말풍선까지 사라진다. 실제 모드는 질문을 저장하므로(계약 §5.3) 정상이다.
+- 지역 목록의 시군구 첫 항목은 "○○ 전체"(시도 코드)이고 서버는 이 코드로도 세션을 만든다(계약 §2.2). 새 채팅에서도 고를 수 있게 그대로 둔다.
+- Windows Git Bash의 `curl -d`로 한글 본문을 보내면 UTF-8이 아니어서 400(`HTTP_ERROR`)이 난다. 수동 확인은 Node `fetch`나 브라우저로 한다.

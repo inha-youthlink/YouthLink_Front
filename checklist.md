@@ -7,11 +7,17 @@
 - 검증 기준: `npm test`, `npm run coverage`(핵심 6개 파일 라인 80% 이상), `npx tsc -b`, `npm run lint`, `npm run build`
 
 ## 1. 로컬 실서버 연동
-> 대기: 운영 DB 적재 전이고 임베딩 권한이 없다. 로컬 도커 DB(`youthlink-pg`)는 ETL 마이그레이션이 덜 적용돼(`region`·지역 뷰·`policy_scrap`·`chat_current_policy` 없음) 그대로는 못 붙는다.
+> 방법: 운영 RDS에 SSH 터널(`ssh -i youthlink.pem -N -L 15432:<RDS>:5432 ubuntu@<EC2>`) → RAG `.env`의 `DATABASE_URL`을 `127.0.0.1:15432`로, `CHAT_SKELETON_ENABLED=true` → RAG `uvicorn app.main:app --port 8000` → 프론트 `.env.local`(`DEV_API_TARGET=http://127.0.0.1:8000`, `VITE_MOCK_FEATURES=guides`)로 `npm run dev`.
+> 운영 DB(2026-11-06): 정책 3,935건, 임베딩 청크 15,555개, 지역 256건, 지역 뷰·스크랩·채팅 테이블 모두 있음.
 
-- [ ] `.env.local`에 `DEV_API_TARGET=http://127.0.0.1:8000`, `VITE_MOCK_FEATURES=guides`로 로컬 RAG에 붙인다 (RAG 실행: `YouthLink_RAG`에서 `.\.venv\Scripts\uvicorn.exe app.main:app --reload`)
-- [ ] 세션 · 채팅 · 검색 · 상세 · 스크랩 · 추천 · 요약 화면 확인
-- [ ] 실서버에서 확인할 것: 검색어 50자 초과 400·띄어 쓴 단어 모두 일치, 새로고침 뒤 마감 임박 토스트 1회, 제목이 첫 질문으로 바뀜
+- [x] API 19개를 Vite 프록시 경유로 확인: 지역, 세션 생성·목록·단건·이력, 없는 지역 400(`profile.region`), 남의 세션 404, 검색(키워드·두 단어·51자 400·분야+지역), 상세, 없는 정책 404, 스크랩 추가·중복·목록·삭제, 추천, 요약(대화 없음). 응답 모양 모두 v1.0 타입과 일치
+- [x] 채팅 SSE(뼈대): 프록시 경유로 15초 뒤 첫 토큰, 이후 1초 간격으로 버퍼링 없이 도착
+- [x] 브라우저: 새 채팅(지역 목록 실데이터, 칩 "서울특별시 강남구 / 20대", 입력창 포커스), 추천 10장, 스크랩 토글·사이드바 D-Day 배지, 상세(관련 사이트 링크), 검색(세션 지역 미리 고름, 서울+전국 필터, 상태 정렬), 채팅 점진 표시·중단, 콘솔 오류 없음
+- [x] 첫 화면 문구에서 "관심 분야" 삭제(v1.0은 세션에 분야 없음)
+- [ ] 채팅 실제 답변(질문 임베딩 권한 필요): 카드 먼저·번호 배지, 제목이 첫 질문으로 바뀜, 요약에 대화 반영
+- [ ] 새로고침 뒤 마감 임박 토스트 1회
+- [ ] 확인용으로 운영 DB에 만든 세션 3개 정리(삭제 API가 없어 DB에서 지워야 함)
+- [ ] 확인이 끝나면 RAG `.env`의 `CHAT_SKELETON_ENABLED`를 지우고 `DATABASE_URL`을 되돌린다
 - [ ] 백엔드에 "v1.0 반영 완료" 알림 → 계약의 과도기 호환 삭제 요청
 
 ## 2. k3s 배포·SSE 확인
