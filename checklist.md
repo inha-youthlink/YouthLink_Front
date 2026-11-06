@@ -22,7 +22,8 @@
 - [ ] 백엔드에 "v1.0 반영 완료" 알림 → 계약의 과도기 호환 삭제 요청
 
 ## 2. k3s 배포·SSE 확인
-- [ ] 배포 저장소 `nginx.conf` 변경(`f46dc76`, 캐시 정책·`server_tokens off`) push → front 빌드·배포 workflow
+- [x] 배포 저장소 `nginx.conf` 변경(`f46dc76`, `89d2c4b`)이 origin/main에 반영됨(2026-11-06 확인)
+- [ ] GitHub Actions에서 build workflow(`app=front`) → deploy workflow(`app=front`) 수동 실행(두 workflow 모두 `workflow_dispatch`라 push로는 돌지 않음)
 - [ ] GitHub 변수 `VITE_MOCK_FEATURES`를 비운다 (HTTP라 MSW가 켜지지 않음)
 - [ ] Traefik → RAG 경로 SSE 확인: 뼈대(`CHAT_SKELETON_ENABLED=true`) → 실제 RAG (계약 6.3), 결과를 백엔드에 알림
 - [ ] 배포 주소에서 `qa/demo-checklist.md` 실서버 열 채우기
