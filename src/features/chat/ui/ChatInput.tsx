@@ -54,7 +54,7 @@ export function ChatInput({ status, onSend, onStop, autoFocus = false }: ChatInp
         event.preventDefault()
         submit()
       }}
-      className="flex items-end gap-2 rounded-3xl border border-brand-200 bg-white py-2 pr-2 pl-5 shadow-sm focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100"
+      className="flex items-end gap-2 rounded-[1.75rem] border border-brand-200 bg-white py-2.5 pr-2.5 pl-5 shadow-md shadow-brand-100 focus-within:border-brand-400 focus-within:ring-4 focus-within:ring-brand-100"
     >
       <label htmlFor={inputId} className="sr-only">
         질문 입력

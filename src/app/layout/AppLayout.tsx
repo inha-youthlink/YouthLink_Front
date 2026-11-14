@@ -28,13 +28,13 @@ export function AppLayout() {
   }, [location.key, closeOverlays])
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-brand-50 text-slate-900">
-      <aside className="hidden w-60 shrink-0 border-r border-brand-100 md:block">
+    <div className="flex h-dvh overflow-hidden bg-linear-to-br from-brand-100 via-brand-50 to-white text-slate-900">
+      <aside className="hidden w-64 shrink-0 p-3 pr-0 md:block">
         <Sidebar />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-2 border-b border-brand-100 bg-white px-3 py-2 md:hidden">
+        <header className="flex items-center gap-2 border-b border-brand-100 bg-white/80 px-3 py-2 backdrop-blur md:hidden">
           <button
             type="button"
             onClick={openDrawer}
@@ -48,7 +48,7 @@ export function AppLayout() {
             <img src="/YouthLink_Logo.png" alt="YouthLink 홈" className="h-8 w-28 object-cover" />
           </Link>
         </header>
-        <main className="flex min-h-0 flex-1 flex-col bg-white">
+        <main className="flex min-h-0 flex-1 flex-col">
           <Outlet />
         </main>
       </div>

@@ -14,7 +14,7 @@ export function Sidebar() {
   const recentId = useId()
 
   return (
-    <nav aria-label="사이드바" className="flex h-full flex-col bg-white px-3 py-4">
+    <nav aria-label="사이드바" className="flex h-full flex-col rounded-3xl bg-white/90 px-3 py-4 shadow-sm">
       <Link to="/" className="mb-6 block px-2">
         {/* 로고 파일 위아래 여백이 커서 object-cover로 글자 부분만 보이게 자른다 */}
         <img src="/YouthLink_Logo.png" alt="YouthLink 홈" className="h-10 w-40 object-cover" />

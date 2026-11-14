@@ -29,7 +29,7 @@ function BotIcon() {
 
 function Avatar() {
   return (
-    <div aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
+    <div aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand-100 to-brand-200 text-brand-700 shadow-sm">
       <BotIcon />
     </div>
   )
@@ -117,7 +117,7 @@ export function MessageList({ messages, draft, status, error, onRetry }: Message
 function UserBubble({ content }: { content: string }) {
   return (
     <div className="flex justify-end">
-      <p className="max-w-[85%] rounded-3xl rounded-br-md bg-brand-600 px-4 py-2.5 text-sm break-words whitespace-pre-wrap text-white">
+      <p className="max-w-[85%] rounded-[1.75rem] rounded-br-lg bg-linear-to-br from-brand-600 to-brand-700 px-5 py-3 text-sm break-words whitespace-pre-wrap text-white shadow-sm shadow-brand-200">
         {content}
       </p>
     </div>
@@ -142,7 +142,7 @@ const AssistantMessage = memo(function AssistantMessage({
       <Avatar />
       <div className="min-w-0 flex-1">
         <p className="mb-1 text-sm font-semibold text-slate-900">YouthLink</p>
-        <div className="rounded-3xl rounded-tl-md border border-brand-100 bg-white px-4 py-3 shadow-sm">
+        <div className="rounded-[1.75rem] rounded-tl-lg border border-brand-100 bg-white px-5 py-4 shadow-sm shadow-brand-100">
           {content ? (
             <div className={MARKDOWN_CLASS}>
               {/* 이미지는 렌더링하지 않는다. 답변에 심긴 이미지 URL은 클릭 없이 요청되어 대화·프로필을 밖으로 보낼 수 있다 */}

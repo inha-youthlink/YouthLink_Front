@@ -15,7 +15,7 @@ export function ChatHeader({ session }: { session: ChatSession }) {
   ].filter((chip): chip is { key: string; label: string } => Boolean(chip.label))
 
   return (
-    <header className="flex items-center gap-3 border-b border-brand-100 px-4 py-3">
+    <header className="flex items-center gap-3 border-b border-brand-100 bg-white/60 px-4 py-3 backdrop-blur">
       <h1 className="min-w-0 truncate text-sm font-semibold text-slate-900 sm:text-base">{session.title}</h1>
       <ul aria-label="대화 조건" className="flex shrink-0 gap-1.5">
         {chips.map((chip) => (

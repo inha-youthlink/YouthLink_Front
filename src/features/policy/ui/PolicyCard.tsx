@@ -19,7 +19,7 @@ export function PolicyCard({ policy, onOpenDetail, badgeNumber }: PolicyCardProp
   const dday = policyDday(policy)
 
   return (
-    <article aria-label={policy.title} className="rounded-2xl border border-brand-100 bg-white p-4 shadow-sm hover:border-brand-300">
+    <article aria-label={policy.title} className="rounded-3xl border border-brand-100 bg-white p-5 shadow-sm shadow-brand-100 transition hover:-translate-y-0.5 hover:border-brand-300">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-2">
           {badgeNumber !== undefined && (
