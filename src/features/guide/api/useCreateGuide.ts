@@ -1,4 +1,4 @@
-// 신청 가이드 PDF 생성 mutation. 결과(presigned URL, 10분)를 패널 전환·새 답변 뒤에도 쓰도록 채팅 화면 수준에서 갖는다
+// 신청 가이드 PDF 생성 mutation. 결과(같은 출처 PDF 링크, 10분)를 패널 전환·새 답변 뒤에도 쓰도록 채팅 화면 수준에서 갖는다
 import { useMutation } from '@tanstack/react-query'
 import { ApiError } from '../../../api/client'
 import { createGuide } from '../../../api/endpoints/guides'

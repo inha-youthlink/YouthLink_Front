@@ -137,8 +137,11 @@ export interface SummaryResult {
 
 export interface GuideResult {
   policyId: string
+  /** 같은 출처 경로(`/api/guides/{token}.pdf`). 10분 뒤 만료 */
   pdfUrl: string
   expiresAt: ISODateTime
+  /** 세션 프로필 1차 필터 밖의 정책이면 true. 가이드는 정상으로 만들어진다 */
+  outsideProfile: boolean
 }
 
 export interface Scrap {

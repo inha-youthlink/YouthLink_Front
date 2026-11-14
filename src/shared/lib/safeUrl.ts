@@ -12,15 +12,16 @@ export function toSafeUrl(raw: string | null | undefined): string | null {
 }
 
 /**
- * 신청 가이드 PDF 주소. 실서버는 S3 presigned URL(https)이고, mock은 이 페이지가 만든 blob URL이다.
- * blob은 mock을 켠 빌드에서, 이 페이지와 같은 출처일 때만 허용한다(다른 출처 blob은 이 페이지가 만든 것이 아님)
+ * 신청 가이드 PDF 주소. 실서버는 같은 출처 경로(`/api/guides/{token}.pdf`, 계약 4.7)이고, mock은 이 페이지가 만든 blob URL이다.
+ * 이 페이지와 같은 출처만 허용한다(페이지와 같은 프로토콜이라 http 배포에서도 새로 노출되는 것이 없다).
+ * blob은 mock을 켠 빌드에서만 허용한다(다른 출처 blob은 이 페이지가 만든 것이 아님)
  */
 export function toSafePdfUrl(raw: string | null | undefined): string | null {
   if (!raw) return null
   try {
-    const url = new URL(raw)
+    const url = new URL(raw, window.location.href)
     if (url.username || url.password) return null
-    if (url.protocol === 'https:') return url.href
+    if ((url.protocol === 'https:' || url.protocol === 'http:') && url.origin === window.location.origin) return url.href
     const isMockEnabled = Boolean(import.meta.env.VITE_MOCK_FEATURES?.trim())
     return isMockEnabled && url.protocol === 'blob:' && url.origin === window.location.origin ? url.href : null
   } catch {

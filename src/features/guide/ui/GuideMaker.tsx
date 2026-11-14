@@ -4,7 +4,7 @@ import type { GuideResult, PolicySummary } from '../../../api/types'
 import { toSafePdfUrl } from '../../../shared/lib/safeUrl'
 import type { CreateGuideMutation } from '../api/useCreateGuide'
 
-/** presigned URL 만료 시각을 한국 시간 'HH:MM'으로. 해석할 수 없으면 null */
+/** PDF 링크 만료 시각을 한국 시간 'HH:MM'으로. 해석할 수 없으면 null */
 function formatExpiry(expiresAt: string): string | null {
   const date = new Date(expiresAt)
   if (Number.isNaN(date.getTime())) return null
@@ -52,6 +52,11 @@ function GuideReady({ result, onReset }: { result: GuideResult; onReset: () => v
       ) : (
         <>
           <p className="text-slate-700">신청 가이드가 준비됐어요.{expiry && ` ${expiry}까지 열 수 있어요.`}</p>
+          {result.outsideProfile && (
+            <p className="rounded-xl bg-amber-50 px-3 py-2 text-amber-800">
+              프로필 조건(지역·나이 등)으로 찾은 정책이 아니에요. 가이드의 '확인할 조건'을 꼭 확인해 주세요.
+            </p>
+          )}
           <a
             ref={linkRef}
             href={pdfUrl}
@@ -63,7 +68,7 @@ function GuideReady({ result, onReset }: { result: GuideResult; onReset: () => v
           </a>
         </>
       )}
-      {/* 링크가 만료되면 같은 요청으로 다시 발급받는다(계약 §4.4) */}
+      {/* 링크가 만료되면 같은 요청으로 다시 발급받는다(계약 4.7) */}
       <button ref={resetRef} type="button" onClick={onReset} className="block text-brand-700 underline">
         다시 만들기
       </button>

@@ -10,7 +10,10 @@ setupMockApi()
 
 const MESSAGES_URL = 'http://localhost/api/sessions/:sessionId/messages'
 const GUIDES_URL = 'http://localhost/api/sessions/:sessionId/guides'
-const PDF_URL = 'https://youthlink-guides.s3.ap-northeast-2.amazonaws.com/guides/a.pdf?X-Amz-Expires=600'
+// 계약 4.7: 같은 출처 경로로 온다. 링크에는 절대 주소로 들어간다
+const PDF_URL = '/api/guides/Xk3Qz.pdf'
+const PDF_HREF = `${window.location.origin}${PDF_URL}`
+const OUTSIDE_PROFILE_NOTICE = /프로필 조건\(지역·나이 등\)으로 찾은 정책이 아니에요/
 
 const MONTHLY_RENT: PolicySummary = {
   id: 'MOCK-HOUSING-2',
@@ -68,7 +71,7 @@ describe('신청 가이드 PDF', () => {
         requested = await request.json()
         return HttpResponse.json(
           // 실행 시각에 따라 만료로 바뀌지 않게 먼 미래 시각을 쓴다
-          { policyId: DEPOSIT_LOAN.id, pdfUrl: PDF_URL, expiresAt: '2099-10-18T18:10:00+09:00' },
+          { policyId: DEPOSIT_LOAN.id, pdfUrl: PDF_URL, expiresAt: '2099-10-18T18:10:00+09:00', outsideProfile: false },
           { status: 201 },
         )
       }),
@@ -82,7 +85,8 @@ describe('신청 가이드 PDF', () => {
 
     const link = await within(panel).findByRole('link', { name: /PDF 열기/ })
     expect(requested).toEqual({ policyId: DEPOSIT_LOAN.id })
-    expect(link).toHaveAttribute('href', PDF_URL)
+    expect(link).toHaveAttribute('href', PDF_HREF)
+    expect(within(panel).queryByText(OUTSIDE_PROFILE_NOTICE)).not.toBeInTheDocument()
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     expect(within(panel).getByText(/18:10까지 열 수 있어요/)).toBeInTheDocument()
@@ -103,7 +107,7 @@ describe('신청 가이드 PDF', () => {
       http.post(GUIDES_URL, () => {
         calls += 1
         return HttpResponse.json(
-          { policyId: MONTHLY_RENT.id, pdfUrl: PDF_URL, expiresAt: '2099-01-01T00:00:00+09:00' },
+          { policyId: MONTHLY_RENT.id, pdfUrl: PDF_URL, expiresAt: '2099-01-01T00:00:00+09:00', outsideProfile: false },
           { status: 201 },
         )
       }),
@@ -116,15 +120,32 @@ describe('신청 가이드 PDF', () => {
     await user.click(screen.getByRole('button', { name: '신청 가이드 PDF' }))
 
     const reopened = screen.getByRole('region', { name: '신청 가이드 PDF' })
-    expect(within(reopened).getByRole('link', { name: /PDF 열기/ })).toHaveAttribute('href', PDF_URL)
+    expect(within(reopened).getByRole('link', { name: /PDF 열기/ })).toHaveAttribute('href', PDF_HREF)
     expect(calls).toBe(1)
+  })
+
+  it('프로필 조건 밖 정책이면 PDF 링크와 함께 확인 안내를 보여 준다', async () => {
+    server.use(
+      http.post(GUIDES_URL, () =>
+        HttpResponse.json(
+          { policyId: MONTHLY_RENT.id, pdfUrl: PDF_URL, expiresAt: '2099-01-01T00:00:00+09:00', outsideProfile: true },
+          { status: 201 },
+        ),
+      ),
+    )
+    const { user, panel } = await openChatWithAnswer([MONTHLY_RENT])
+
+    await user.click(within(panel).getByRole('button', { name: '가이드 만들기' }))
+
+    expect(await within(panel).findByRole('link', { name: /PDF 열기/ })).toHaveAttribute('href', PDF_HREF)
+    expect(within(panel).getByText(OUTSIDE_PROFILE_NOTICE)).toBeInTheDocument()
   })
 
   it('만료 시각이 지난 링크는 거두고 다시 만들도록 안내한다', async () => {
     server.use(
       http.post(GUIDES_URL, () =>
         HttpResponse.json(
-          { policyId: MONTHLY_RENT.id, pdfUrl: PDF_URL, expiresAt: '2020-01-01T00:00:00+09:00' },
+          { policyId: MONTHLY_RENT.id, pdfUrl: PDF_URL, expiresAt: '2020-01-01T00:00:00+09:00', outsideProfile: false },
           { status: 201 },
         ),
       ),
@@ -166,11 +187,16 @@ describe('신청 가이드 PDF', () => {
     expect(within(panel).queryByRole('link')).not.toBeInTheDocument()
   })
 
-  it('PDF 주소가 https나 이 페이지의 blob이 아니면 링크를 만들지 않는다', async () => {
+  it('PDF 주소가 이 페이지와 같은 출처가 아니면 링크를 만들지 않는다', async () => {
     server.use(
       http.post(GUIDES_URL, () =>
         HttpResponse.json(
-          { policyId: MONTHLY_RENT.id, pdfUrl: 'javascript:alert(1)', expiresAt: '2099-10-18T18:10:00+09:00' },
+          {
+            policyId: MONTHLY_RENT.id,
+            pdfUrl: 'javascript:alert(1)',
+            expiresAt: '2099-10-18T18:10:00+09:00',
+            outsideProfile: false,
+          },
           { status: 201 },
         ),
       ),

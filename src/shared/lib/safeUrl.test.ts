@@ -34,9 +34,10 @@ describe('toSafePdfUrl', () => {
     vi.unstubAllEnvs()
   })
 
-  it('https 주소는 허용하고, 이 페이지 출처의 blob은 mock을 켰을 때만 허용한다', () => {
-    expect(toSafePdfUrl('https://bucket.s3.ap-northeast-2.amazonaws.com/guides/a.pdf?X-Amz-Expires=600')).toBe(
-      'https://bucket.s3.ap-northeast-2.amazonaws.com/guides/a.pdf?X-Amz-Expires=600',
+  it('같은 출처 경로는 절대 주소로 허용하고, 이 페이지 출처의 blob은 mock을 켰을 때만 허용한다', () => {
+    expect(toSafePdfUrl('/api/guides/Xk3Qz.pdf')).toBe(`${window.location.origin}/api/guides/Xk3Qz.pdf`)
+    expect(toSafePdfUrl(`${window.location.origin}/api/guides/Xk3Qz.pdf`)).toBe(
+      `${window.location.origin}/api/guides/Xk3Qz.pdf`,
     )
 
     vi.stubEnv('VITE_MOCK_FEATURES', '')
@@ -46,8 +47,10 @@ describe('toSafePdfUrl', () => {
     expect(toSafePdfUrl(blob)).toBe(blob)
   })
 
-  it('http, 다른 출처 blob, javascript:, data:, 사용자 정보가 든 주소는 막는다', () => {
+  it('다른 출처(https·프로토콜 상대 포함), 다른 출처 blob, javascript:, data:, 사용자 정보가 든 주소는 막는다', () => {
     expect(toSafePdfUrl('http://bucket.example.com/a.pdf')).toBeNull()
+    expect(toSafePdfUrl('https://bucket.example.com/a.pdf')).toBeNull()
+    expect(toSafePdfUrl('//evil.example/a.pdf')).toBeNull()
     vi.stubEnv('VITE_MOCK_FEATURES', 'all')
     expect(toSafePdfUrl('blob:https://evil.example/0b6b3d0e-1111-2222-3333-444455556666')).toBeNull()
     expect(toSafePdfUrl('javascript:alert(1)')).toBeNull()

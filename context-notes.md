@@ -81,7 +81,7 @@
 - 메인 청크가 Vite 500KB 경고를 넘는다(react-markdown 포함).
 
 ## 백엔드에 확인할 것
-- 가이드 PDF: presigned URL 만료 10분 이하, 응답 `Cache-Control: no-store`·`Content-Type: application/pdf`(공용 PC에 민감정보 PDF가 남지 않게), 버킷 도메인(정해지면 `toSafePdfUrl` 허용 목록 검토).
+- ~~가이드 PDF: presigned URL·버킷 도메인~~ → 계약 v1.3에서 해결. 같은 출처 `/api/guides/{token}.pdf`, 10분 만료, `Cache-Control: no-store`, 만료 시 `404 GUIDE_NOT_FOUND`.
 
 ## 실서버 연동에서 알게 된 것
 - 뼈대 모드(`CHAT_SKELETON_ENABLED=true`)는 질문도 저장하지 않는다. 그래서 답변 중단 뒤 이력을 다시 받으면 질문 말풍선까지 사라진다. 실제 모드는 질문을 저장하므로(계약 §5.3) 정상이다.
