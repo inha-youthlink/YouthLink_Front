@@ -35,14 +35,14 @@ export function ConfirmDialog({ open, title, description, confirmLabel, onConfir
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+          className="rounded-full border border-brand-200 px-4 py-2 text-sm text-slate-700 hover:bg-brand-50"
         >
           취소
         </button>
         <button
           type="button"
           onClick={onConfirm}
-          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+          className="rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
         >
           {confirmLabel}
         </button>

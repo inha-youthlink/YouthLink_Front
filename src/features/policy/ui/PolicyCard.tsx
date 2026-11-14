@@ -19,20 +19,20 @@ export function PolicyCard({ policy, onOpenDetail, badgeNumber }: PolicyCardProp
   const dday = policyDday(policy)
 
   return (
-    <article aria-label={policy.title} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <article aria-label={policy.title} className="rounded-2xl border border-brand-100 bg-white p-4 shadow-sm hover:border-brand-300">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-2">
           {badgeNumber !== undefined && (
             <span
               aria-hidden="true"
-              className="flex size-5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white"
+              className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-800"
             >
               {badgeNumber}
             </span>
           )}
           <h3 className="text-sm font-semibold text-slate-900">{policy.title}</h3>
         </div>
-        <ul aria-label="분류" className="flex shrink-0 gap-2 text-xs text-blue-600">
+        <ul aria-label="분류" className="flex shrink-0 gap-2 text-xs text-brand-600">
           {policyTags(policy).map((tag) => (
             <li key={tag}>{tag}</li>
           ))}
@@ -50,7 +50,7 @@ export function PolicyCard({ policy, onOpenDetail, badgeNumber }: PolicyCardProp
           <button
             type="button"
             onClick={() => onOpenDetail(policy.id)}
-            className="text-sm text-blue-600 underline hover:text-blue-800"
+            className="text-sm text-brand-600 underline hover:text-brand-800"
           >
             상세보기
           </button>

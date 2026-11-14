@@ -23,7 +23,7 @@ export function Sidebar() {
       <button
         type="button"
         onClick={openPolicySearch}
-        className="flex items-center justify-center gap-1.5 border-b border-slate-200 pb-3 text-sm text-slate-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-400"
+        className="flex items-center justify-center gap-1.5 border-b border-brand-100 pb-3 text-sm text-slate-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-400"
       >
         <SearchIcon width={16} height={16} />
         정책 검색
@@ -38,7 +38,7 @@ export function Sidebar() {
           <button
             type="button"
             onClick={openNewChat}
-            className="mt-3 flex w-full items-center justify-center gap-1 rounded-lg bg-blue-100 py-2 text-sm font-medium text-blue-700 hover:bg-blue-200"
+            className="mt-3 flex w-full items-center justify-center gap-1 rounded-full bg-brand-100 py-2 text-sm font-medium text-brand-800 hover:bg-brand-200"
           >
             <PlusIcon width={16} height={16} />새 채팅
           </button>
@@ -59,7 +59,7 @@ function SessionList() {
     return (
       <div className="px-2 text-sm text-slate-500">
         <p>목록을 불러오지 못했어요.</p>
-        <button type="button" onClick={() => sessions.refetch()} className="mt-1 text-blue-600 underline">
+        <button type="button" onClick={() => sessions.refetch()} className="mt-1 text-brand-700 underline">
           다시 시도
         </button>
       </div>
@@ -74,8 +74,8 @@ function SessionList() {
           <NavLink
             to={`/chat/${encodeURIComponent(session.id)}`}
             className={({ isActive }) =>
-              `block truncate rounded-lg px-2 py-2 text-sm ${
-                isActive ? 'bg-blue-100 font-medium text-blue-800' : 'text-slate-700 hover:bg-slate-100'
+              `block truncate rounded-2xl px-2 py-2 text-sm ${
+                isActive ? 'bg-brand-100 font-medium text-brand-800' : 'text-slate-700 hover:bg-brand-50'
               }`
             }
           >
@@ -92,7 +92,7 @@ function UserSettings() {
   const panelId = useId()
 
   return (
-    <div className="mt-3 border-t border-slate-200 pt-3">
+    <div className="mt-3 border-t border-brand-100 pt-3">
       {/* aria-controls가 늘 있는 요소를 가리키도록 접혀 있을 때도 렌더링하고 숨긴다 */}
       <div id={panelId} hidden={!isOpen} className="mb-1">
         <ResetClientIdButton />
@@ -102,7 +102,7 @@ function UserSettings() {
         aria-expanded={isOpen}
         aria-controls={panelId}
         onClick={() => setIsOpen((prev) => !prev)}
-        className="w-full rounded-lg py-2 text-sm text-slate-600 hover:bg-slate-100"
+        className="w-full rounded-2xl py-2 text-sm text-slate-600 hover:bg-brand-50"
       >
         사용자 설정
       </button>

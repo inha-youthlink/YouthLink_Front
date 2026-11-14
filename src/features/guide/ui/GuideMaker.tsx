@@ -57,14 +57,14 @@ function GuideReady({ result, onReset }: { result: GuideResult; onReset: () => v
             href={pdfUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-block rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
+            className="inline-block rounded-full bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700"
           >
             PDF 열기<span className="sr-only">(새 창)</span>
           </a>
         </>
       )}
       {/* 링크가 만료되면 같은 요청으로 다시 발급받는다(계약 §4.4) */}
-      <button ref={resetRef} type="button" onClick={onReset} className="block text-blue-600 underline">
+      <button ref={resetRef} type="button" onClick={onReset} className="block text-brand-700 underline">
         다시 만들기
       </button>
     </div>
@@ -144,7 +144,7 @@ export function GuideMaker({ policies, guide }: GuideMakerProps) {
             ref={submitRef}
             type="submit"
             disabled={!policyId || guide.isPending}
-            className="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400"
+            className="rounded-full bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400"
           >
             {guide.isPending ? '가이드를 만드는 중…' : '가이드 만들기'}
           </button>

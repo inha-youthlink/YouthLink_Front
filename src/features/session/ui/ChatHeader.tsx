@@ -15,13 +15,13 @@ export function ChatHeader({ session }: { session: ChatSession }) {
   ].filter((chip): chip is { key: string; label: string } => Boolean(chip.label))
 
   return (
-    <header className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
+    <header className="flex items-center gap-3 border-b border-brand-100 px-4 py-3">
       <h1 className="min-w-0 truncate text-sm font-semibold text-slate-900 sm:text-base">{session.title}</h1>
       <ul aria-label="대화 조건" className="flex shrink-0 gap-1.5">
         {chips.map((chip) => (
           <li
             key={chip.key}
-            className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs text-blue-700"
+            className="rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-xs text-brand-700"
           >
             {chip.label}
           </li>
@@ -32,7 +32,7 @@ export function ChatHeader({ session }: { session: ChatSession }) {
         type="button"
         disabled
         aria-label="대화 메뉴"
-        className="ml-auto shrink-0 rounded-md p-1 text-slate-400"
+        className="ml-auto shrink-0 rounded-full p-1 text-slate-400"
       >
         <MoreIcon />
       </button>

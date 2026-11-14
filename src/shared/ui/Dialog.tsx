@@ -18,10 +18,10 @@ interface DialogProps {
 }
 
 const PLACEMENT_CLASS: Record<NonNullable<DialogProps['placement']>, string> = {
-  center: 'm-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl',
-  left: 'h-full w-72 max-w-[85vw]',
+  center: 'm-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-3xl',
+  left: 'h-full w-72 max-w-[85vw] rounded-r-3xl',
   sheet:
-    'h-full w-full overflow-y-auto md:m-auto md:h-auto md:max-h-[90dvh] md:w-[calc(100%-2rem)] md:max-w-lg md:rounded-2xl',
+    'h-full w-full overflow-y-auto md:m-auto md:h-auto md:max-h-[90dvh] md:w-[calc(100%-2rem)] md:max-w-lg md:rounded-3xl',
 }
 
 export function Dialog({ open, ...props }: DialogProps) {
@@ -53,7 +53,7 @@ function DialogPanel({
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         tabIndex={-1}
-        className={`relative bg-white shadow-xl outline-none ${layout} ${className}`}
+        className={`relative bg-white shadow-sm outline-none ${layout} ${className}`}
       >
         {children}
       </div>

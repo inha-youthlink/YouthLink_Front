@@ -1,4 +1,4 @@
-// 질문 입력창: Enter 전송, Shift+Enter 줄바꿈(한글 조합 중 Enter는 무시), 1,000자 상한, 답변 중에는 중단 버튼
+// 둥근 질문 입력창: Enter 전송, Shift+Enter 줄바꿈(한글 조합 중 Enter는 무시), 1,000자 상한, 답변 중에는 중단 버튼
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ChatStreamStatus } from '../hooks/useChatStream'
 
@@ -54,7 +54,7 @@ export function ChatInput({ status, onSend, onStop, autoFocus = false }: ChatInp
         event.preventDefault()
         submit()
       }}
-      className="flex items-end gap-2 rounded-2xl border border-slate-300 bg-white py-2 pr-2 pl-4 focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100"
+      className="flex items-end gap-2 rounded-3xl border border-brand-200 bg-white py-2 pr-2 pl-5 shadow-sm focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100"
     >
       <label htmlFor={inputId} className="sr-only">
         질문 입력
@@ -100,7 +100,7 @@ export function ChatInput({ status, onSend, onStop, autoFocus = false }: ChatInp
           type="submit"
           aria-label="보내기"
           disabled={!value.trim()}
-          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400"
         >
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
             <path d="M12 19V5M5 12l7-7 7 7" strokeLinecap="round" strokeLinejoin="round" />

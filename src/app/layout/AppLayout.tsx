@@ -28,19 +28,19 @@ export function AppLayout() {
   }, [location.key, closeOverlays])
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-white text-slate-900">
-      <aside className="hidden w-60 shrink-0 border-r border-slate-200 md:block">
+    <div className="flex h-dvh overflow-hidden bg-brand-50 text-slate-900">
+      <aside className="hidden w-60 shrink-0 border-r border-brand-100 md:block">
         <Sidebar />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-2 border-b border-slate-200 px-3 py-2 md:hidden">
+        <header className="flex items-center gap-2 border-b border-brand-100 bg-white px-3 py-2 md:hidden">
           <button
             type="button"
             onClick={openDrawer}
             aria-label="메뉴 열기"
             aria-expanded={isDrawerOpen}
-            className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100"
+            className="rounded-full p-1.5 text-slate-600 hover:bg-brand-100"
           >
             <MenuIcon />
           </button>
@@ -48,7 +48,7 @@ export function AppLayout() {
             <img src="/YouthLink_Logo.png" alt="YouthLink 홈" className="h-8 w-28 object-cover" />
           </Link>
         </header>
-        <main className="flex min-h-0 flex-1 flex-col">
+        <main className="flex min-h-0 flex-1 flex-col bg-white">
           <Outlet />
         </main>
       </div>
@@ -61,7 +61,7 @@ export function AppLayout() {
           type="button"
           onClick={closeDrawer}
           aria-label="메뉴 닫기"
-          className="absolute top-4 right-3 z-10 rounded-md p-1 text-slate-500 hover:bg-slate-200"
+          className="absolute top-4 right-3 z-10 rounded-full p-1 text-slate-500 hover:bg-brand-100"
         >
           <CloseIcon />
         </button>

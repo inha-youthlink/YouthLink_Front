@@ -103,7 +103,7 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
   return (
     <div role="alert" className="m-auto text-center text-sm text-slate-600">
       <p>대화를 불러오지 못했어요.</p>
-      <button type="button" onClick={onRetry} className="mt-2 text-blue-600 underline">
+      <button type="button" onClick={onRetry} className="mt-2 text-brand-700 underline">
         다시 시도
       </button>
     </div>

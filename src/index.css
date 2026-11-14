@@ -3,6 +3,18 @@
 
 @theme {
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
+
+  /* 브랜드 파랑(맑은 하늘색 계열). 600 이상은 흰 글자·흰 배경 위 글자 모두 대비 4.5:1 이상이 되게 잡았다 */
+  --color-brand-50: #f0f7ff;
+  --color-brand-100: #dcecff;
+  --color-brand-200: #bcdcff;
+  --color-brand-300: #8cc4ff;
+  --color-brand-400: #4fa3fb;
+  --color-brand-500: #2386ef;
+  --color-brand-600: #1769d1;
+  --color-brand-700: #1554aa;
+  --color-brand-800: #164787;
+  --color-brand-900: #173c6e;
 }
 
 @layer base {

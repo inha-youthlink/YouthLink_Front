@@ -21,7 +21,7 @@ export function ScrapList() {
       ) : !scraps.data ? (
         <div className="px-2 text-sm text-slate-500">
           <p>스크랩을 불러오지 못했어요.</p>
-          <button type="button" onClick={() => scraps.refetch()} className="mt-1 text-blue-600 underline">
+          <button type="button" onClick={() => scraps.refetch()} className="mt-1 text-brand-600 underline">
             다시 시도
           </button>
         </div>
@@ -36,7 +36,7 @@ export function ScrapList() {
                 <button
                   type="button"
                   onClick={() => openPolicyDetail(policy.id)}
-                  className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-sm text-slate-700 hover:bg-slate-100"
+                  className="flex w-full items-center justify-between gap-2 rounded-2xl px-2 py-2 text-left text-sm text-slate-700 hover:bg-brand-50"
                 >
                   {/* 버튼 이름이 '정책명D-5'로 붙지 않게 띄우고, 빨간색으로만 전하던 임박 여부를 글로도 알린다 */}
                   <span className="truncate">{policy.title}</span>{' '}

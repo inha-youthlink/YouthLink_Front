@@ -15,7 +15,7 @@ export function HomePage() {
       <button
         type="button"
         onClick={openNewChat}
-        className="mt-2 flex items-center gap-1 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+        className="mt-2 flex items-center gap-1 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-brand-700"
       >
         <PlusIcon width={16} height={16} />새 채팅 시작
       </button>

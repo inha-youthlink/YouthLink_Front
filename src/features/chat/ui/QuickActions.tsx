@@ -20,7 +20,7 @@ const PANEL_TITLE: Record<Panel, string> = {
 }
 
 const ACTION_CLASS =
-  'shrink-0 rounded-lg border border-slate-200 bg-white px-4 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-300'
+  'shrink-0 rounded-full border border-brand-200 bg-white px-4 py-1.5 text-sm text-brand-800 hover:bg-brand-50 disabled:cursor-not-allowed disabled:text-slate-300'
 
 interface QuickActionsProps {
   sessionId: string
@@ -54,7 +54,7 @@ export function QuickActions({ sessionId, hasMessages, guidePolicies }: QuickAct
         <section
           aria-labelledby={titleId}
           // 좁은 화면에서 대화 영역을 너무 가리지 않도록 높이를 더 낮게 제한한다
-          className="max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-4 md:max-h-64"
+          className="max-h-48 overflow-y-auto rounded-3xl border border-brand-100 bg-brand-50 p-4 shadow-sm md:max-h-64"
         >
           <div className="mb-2 flex items-center justify-between">
             <h2 id={titleId} className="text-sm font-semibold text-slate-900">
@@ -64,7 +64,7 @@ export function QuickActions({ sessionId, hasMessages, guidePolicies }: QuickAct
               type="button"
               onClick={() => setPanel(null)}
               aria-label={`${PANEL_TITLE[panel]} 닫기`}
-              className="rounded-md p-1 text-slate-500 hover:bg-slate-200"
+              className="rounded-full p-1 text-slate-500 hover:bg-brand-100"
             >
               <CloseIcon width={16} height={16} />
             </button>

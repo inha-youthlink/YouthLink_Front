@@ -19,7 +19,7 @@ export function Skeleton({ lines = 3, label = '불러오는 중…', className =
         <div
           key={index}
           aria-hidden="true"
-          className={`h-4 animate-pulse rounded bg-slate-200 motion-reduce:animate-none ${LINE_WIDTHS[index % LINE_WIDTHS.length]}`}
+          className={`h-4 animate-pulse rounded-md bg-brand-100 motion-reduce:animate-none ${LINE_WIDTHS[index % LINE_WIDTHS.length]}`}
         />
       ))}
     </div>

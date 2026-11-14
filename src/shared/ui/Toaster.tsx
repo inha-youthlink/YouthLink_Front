@@ -11,7 +11,7 @@ export function Toaster() {
       className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex flex-col items-center gap-2 px-4"
     >
       {toasts.map((toast) => (
-        <p key={toast.id} className="rounded-lg bg-slate-800 px-4 py-2 text-sm text-white shadow-lg">
+        <p key={toast.id} className="rounded-2xl bg-slate-800 px-4 py-2 text-sm text-white shadow-sm">
           {toast.message}
         </p>
       ))}

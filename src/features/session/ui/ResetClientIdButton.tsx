@@ -29,7 +29,7 @@ export function ResetClientIdButton() {
       <button
         type="button"
         onClick={() => setIsConfirming(true)}
-        className="w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+        className="w-full rounded-2xl px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
       >
         익명 ID 초기화
       </button>
