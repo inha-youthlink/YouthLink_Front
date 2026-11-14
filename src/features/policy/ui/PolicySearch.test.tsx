@@ -1,4 +1,4 @@
-// 정책 검색·상세 통합 테스트: 사이드바에서 열기, 세션 조건 미리 선택, 결과·빈 결과·오류·재검색, 상세 모달과 원문 링크
+// 정책 검색·상세 통합 테스트: 사이드바에서 열기, 채팅방은 세션 프로필로 검색, 결과·빈 결과·오류·재검색, 상세 모달과 원문 링크
 import { screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -73,7 +73,7 @@ describe('정책 검색', () => {
     expect(within(results).getByRole('article', { name: '서울시 청년 월세 지원' })).toBeInTheDocument()
   })
 
-  it('채팅 화면에서 열면 그 대화의 지역을 미리 고르고(분야는 전체), 조건대로 조회한다', async () => {
+  it('채팅 화면에서 열면 지역 선택 대신 프로필 조건 안내를 보여 주고, sessionId로 조회한다', async () => {
     const session = await createHousingSession()
     const { user } = renderApp(`/chat/${session.id}`)
     await screen.findByRole('textbox', { name: '질문 입력' })
@@ -82,14 +82,19 @@ describe('정책 검색', () => {
       const dialog = await openSearch(user)
       const form = within(dialog)
       expect(form.getByRole('radio', { name: '전체' })).toBeChecked()
-      // 지역 목록을 받으면 세션 지역(강남구)이 속한 시도를 스스로 찾아 고른다
-      await waitFor(() => expect(form.getByLabelText('지역 (시도)')).toHaveValue('11000'))
-      expect(form.getByLabelText('지역 (시군구)')).toHaveValue('11680')
+      expect(form.getByText(/이 대화의 프로필 조건/)).toBeInTheDocument()
+      // region과 sessionId는 함께 보낼 수 없어(계약 §4.4) 지역 선택을 두지 않는다
+      expect(form.queryByLabelText('지역 (시도)')).not.toBeInTheDocument()
 
+      await user.type(form.getByRole('searchbox', { name: '검색어' }), '청년')
+      await user.click(form.getByRole('radio', { name: '복지·문화' }))
       await user.click(form.getByRole('button', { name: '검색하기' }))
-      await expectStatus(dialog, '검색 결과')
+      await expectStatus(dialog, '검색 결과 1건')
 
-      expect(Object.fromEntries(queries[0])).toEqual({ region: '11680' })
+      expect(Object.fromEntries(queries[0])).toEqual({ keyword: '청년', category: 'WELFARE', sessionId: session.id })
+      // mock은 세션 지역(서울 강남구)으로 걸러 경기도 정책은 빠지고 전국 정책만 남는다
+      const results = form.getByRole('region', { name: '검색 결과' })
+      expect(within(results).getByRole('article', { name: '청년도약계좌' })).toBeInTheDocument()
     })
   })
 

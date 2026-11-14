@@ -1,14 +1,12 @@
-// 정책 검색 모달: 키워드·카테고리·지역으로 검색하고 결과 카드에서 상세를 연다
-import { useQueryClient } from '@tanstack/react-query'
+// 정책 검색 모달: 키워드·카테고리(처음 화면은 지역, 채팅방은 세션 프로필)로 검색하고 결과 카드에서 상세를 연다
 import { useId, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { ApiError } from '../../../api/client'
-import type { Category, ChatSession, PolicySearchParams, RegionCode } from '../../../api/types'
+import type { Category, PolicySearchParams, RegionCode } from '../../../api/types'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { CloseIcon } from '../../../shared/ui/icons'
 import { useUiStore } from '../../../shared/ui/uiStore'
 import { RegionSelect } from '../../region/ui/RegionSelect'
-import { sessionKeys } from '../../session/api/queries'
 import { CATEGORY_LABEL, toOptions } from '../../session/model/options'
 import { usePolicySearch } from '../api/queries'
 import { PolicyCard } from './PolicyCard'
@@ -46,22 +44,15 @@ export function PolicySearchModal() {
 }
 
 /**
- * 채팅 화면에서 열면 그 대화의 지역을 미리 고른다(시안). 처음 화면에서는 전체.
- * 세션에는 분야가 없어(계약 §4.1) 카테고리는 항상 전체로 시작한다
+ * 채팅 화면에서 열면 sessionId로 조회해 서버가 그 대화의 프로필(지역·나이·소득 등)로 거른다(계약 §4.4).
+ * 이때 region은 함께 보낼 수 없어(400) 지역 선택을 숨긴다. 카테고리는 항상 전체로 시작한다
  */
-function useInitialRegion(): RegionCode | '' {
-  const { sessionId } = useParams()
-  const queryClient = useQueryClient()
-  const session = sessionId ? queryClient.getQueryData<ChatSession>(sessionKeys.detail(sessionId)) : undefined
-  return session?.profile.region ?? ''
-}
-
 function PolicySearch() {
   const openPolicyDetail = useUiStore((state) => state.openPolicyDetail)
-  const initialRegion = useInitialRegion()
+  const { sessionId } = useParams()
   const [keyword, setKeyword] = useState('')
   const [category, setCategory] = useState<Category | ''>('')
-  const [region, setRegion] = useState<RegionCode | ''>(initialRegion)
+  const [region, setRegion] = useState<RegionCode | ''>('')
   // 제출한 조건만 조회한다. 입력하는 동안에는 요청하지 않는다
   const [params, setParams] = useState<PolicySearchParams | null>(null)
   const search = usePolicySearch(params)
@@ -72,14 +63,15 @@ function PolicySearch() {
     const next: PolicySearchParams = {
       keyword: keyword.trim() || undefined,
       category: category || undefined,
-      region: region || undefined,
+      ...(sessionId ? { sessionId } : { region: region || undefined }),
     }
     // 조건이 같으면 쿼리 키도 같아 setParams만으로는 다시 조회하지 않으므로 직접 다시 받는다
     const isSame =
       params !== null &&
       params.keyword === next.keyword &&
       params.category === next.category &&
-      params.region === next.region
+      params.region === next.region &&
+      params.sessionId === next.sessionId
     if (isSame) void search.refetch()
     else setParams(next)
   }
@@ -132,17 +124,23 @@ function PolicySearch() {
           </div>
         </fieldset>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <RegionSelect
-            idPrefix={`${idPrefix}-region`}
-            label="지역"
-            value={region}
-            onChange={setRegion}
-            allowAll
-            selectClassName={SELECT_CLASS}
-            labelClassName={LABEL_CLASS}
-          />
-        </div>
+        {sessionId ? (
+          <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700">
+            이 대화의 프로필 조건(지역·나이·소득 등)에 맞는 정책만 찾아요.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <RegionSelect
+              idPrefix={`${idPrefix}-region`}
+              label="지역"
+              value={region}
+              onChange={setRegion}
+              allowAll
+              selectClassName={SELECT_CLASS}
+              labelClassName={LABEL_CLASS}
+            />
+          </div>
+        )}
 
         <button
           type="submit"

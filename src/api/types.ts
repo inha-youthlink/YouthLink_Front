@@ -125,6 +125,8 @@ export interface PolicySearchParams {
   keyword?: string
   category?: Category
   region?: RegionCode
+  /** 계약 §4.4(v1.1): 주면 세션 프로필로 1차 필터한다. region과 함께 보내면 400 */
+  sessionId?: string
   page?: number
   size?: number
 }
