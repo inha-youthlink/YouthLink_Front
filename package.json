@@ -13,7 +13,7 @@
     "coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@kfonts/nanum-square-round": "0.2.0",
+    "@kfonts/line-seed-sans-kr": "0.1.0",
     "@tanstack/react-query": "^5.104.3",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

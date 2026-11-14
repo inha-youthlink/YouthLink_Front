@@ -2,9 +2,9 @@
 @import 'tailwindcss';
 
 @theme {
-  /* 둥근 한글 글꼴(나눔스퀘어라운드, main.tsx에서 불러옴). 못 받으면 시스템 글꼴 */
+  /* 젊고 산뜻한 한글 글꼴(LINE Seed Sans KR, main.tsx에서 불러옴). 못 받으면 시스템 글꼴 */
   --font-sans:
-    '나눔스퀘어라운드', 'NanumSquareRound', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
+    'LINE Seed Sans KR', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
 
   /* 브랜드 하늘색. 600 이상은 흰 글자·흰 배경 위 글자 모두 대비 4.5:1 이상이 되게 잡았다 */
   --color-brand-50: #f0f9ff;
