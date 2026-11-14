@@ -25,7 +25,7 @@
 
 ## 보안
 - 답변은 LLM이 만든 마크다운이다. `rehype-raw`·`dangerouslySetInnerHTML`을 쓰지 않고, 이미지도 막는다(`disallowedElements={['img']}`: 클릭 없이 요청돼 대화가 새는 통로). 링크는 새 탭 + `noopener noreferrer`. 서버 `message`는 텍스트로만 렌더링한다.
-- 외부 링크는 `toSafeUrl`(http·https만, `user@host` 형태 거부). 가이드 `pdfUrl`은 `toSafePdfUrl`(https만, mock을 켠 빌드에서만 같은 출처 `blob:` 허용). 민감정보가 든 PDF라 http는 막는다.
+- 외부 링크는 `toSafeUrl`(http·https만, `user@host` 형태 거부). 가이드 `pdfUrl`은 `toSafePdfUrl`(이 페이지와 같은 출처만, mock을 켠 빌드에서만 같은 출처 `blob:` 허용). 계약 v1.3에서 S3 presigned URL 대신 같은 출처 경로로 바뀌었고, 페이지와 같은 프로토콜이라 http 배포에서도 새로 노출되는 것이 없어 http를 막지 않는다. 다른 출처(외부 https 포함)는 막는다.
 - 보안 헤더 5개(CSP 전부 `'self'`, `Referrer-Policy: same-origin`, nosniff, `X-Frame-Options: DENY`, Permissions-Policy)는 배포 저장소 `nginx.conf`가 붙인다. 빌드에 인라인 스크립트·스타일이 없어 `'self'`로 충분하다. `Referrer-Policy`는 경로에 세션 ID가 있어서다.
 - `nginx.conf`는 헤더를 모두 server 단에 둔다. `location`에 `add_header`를 하나라도 쓰면 상속이 끊겨 보안 헤더가 빠진다. 캐시는 `map $uri`로 `/assets/`만 1년 immutable, 그 밖(index.html, 없는 자산의 폴백 포함)은 `no-cache`. `server_tokens off`.
 
