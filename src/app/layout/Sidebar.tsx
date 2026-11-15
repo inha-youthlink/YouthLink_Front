@@ -24,9 +24,10 @@ export function Sidebar() {
       <button
         type="button"
         onClick={openPolicySearch}
-        className="flex items-center justify-center gap-1.5 border-b border-brand-100 pb-3 text-sm text-slate-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-400"
+        className="flex w-full items-center gap-2 rounded-full border border-brand-100 bg-brand-50 px-4 py-2.5 text-sm text-slate-500 transition-colors hover:border-brand-300 hover:bg-white hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-400"
       >
-        <SearchIcon width={16} height={16} />
+        {/* 누르면 검색 창이 열리므로 입력칸처럼 보이게 한다 */}
+        <SearchIcon width={16} height={16} className="shrink-0 text-brand-500" />
         정책 검색
       </button>
 

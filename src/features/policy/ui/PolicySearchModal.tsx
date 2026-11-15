@@ -4,7 +4,7 @@ import { useParams } from 'react-router'
 import { ApiError } from '../../../api/client'
 import type { Category, PolicySearchParams, RegionCode } from '../../../api/types'
 import { Dialog } from '../../../shared/ui/Dialog'
-import { CloseIcon } from '../../../shared/ui/icons'
+import { CloseIcon, SearchIcon } from '../../../shared/ui/icons'
 import { useUiStore } from '../../../shared/ui/uiStore'
 import { RegionSelect } from '../../region/ui/RegionSelect'
 import { CATEGORY_LABEL, toOptions } from '../../session/model/options'
@@ -87,19 +87,33 @@ function PolicySearch() {
   return (
     <>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
+        <div className="flex gap-2">
           <label htmlFor={`${idPrefix}-keyword`} className="sr-only">
             검색어
           </label>
-          <input
-            id={`${idPrefix}-keyword`}
-            type="search"
-            value={keyword}
-            maxLength={KEYWORD_MAX_LENGTH}
-            onChange={(event) => setKeyword(event.target.value)}
-            placeholder="원하는 정책을 직접 검색하세요."
-            className="w-full rounded-2xl border border-brand-200 px-3 py-2 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none"
-          />
+          <div className="relative min-w-0 flex-1">
+            <SearchIcon
+              width={18}
+              height={18}
+              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-brand-500"
+            />
+            <input
+              id={`${idPrefix}-keyword`}
+              type="search"
+              value={keyword}
+              maxLength={KEYWORD_MAX_LENGTH}
+              onChange={(event) => setKeyword(event.target.value)}
+              placeholder="정책 이름, 키워드"
+              className="w-full rounded-full border border-brand-200 py-2.5 pr-4 pl-10 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none"
+            />
+          </div>
+          {/* 입력칸 바로 옆에 두어 검색어를 쓰고 곧바로 누를 수 있게 한다 */}
+          <button
+            type="submit"
+            className="shrink-0 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-700"
+          >
+            검색하기
+          </button>
         </div>
 
         <fieldset>
@@ -108,7 +122,7 @@ function PolicySearch() {
             {[{ value: '' as const, label: '전체' }, ...CATEGORY_OPTIONS].map((option) => (
               <label
                 key={option.value || 'ALL'}
-                className="cursor-pointer rounded-full border border-brand-100 bg-brand-50 px-3 py-1 text-sm text-slate-600 has-checked:border-brand-500 has-checked:bg-brand-50 has-checked:text-brand-700 has-focus-visible:ring-2 has-focus-visible:ring-brand-300"
+                className="cursor-pointer rounded-full border border-brand-100 bg-brand-50 px-3 py-1 text-sm text-slate-600 hover:border-brand-300 has-checked:border-brand-600 has-checked:bg-brand-600 has-checked:font-medium has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-brand-300"
               >
                 <input
                   type="radio"
@@ -141,13 +155,6 @@ function PolicySearch() {
             />
           </div>
         )}
-
-        <button
-          type="submit"
-          className="mx-auto block rounded-full bg-brand-600 px-6 py-2 text-sm font-medium text-white hover:bg-brand-700"
-        >
-          검색하기
-        </button>
       </form>
 
       <div className={params ? 'mt-5 border-t border-brand-100 pt-4' : ''}>
