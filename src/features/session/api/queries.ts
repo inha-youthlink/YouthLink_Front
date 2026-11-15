@@ -1,7 +1,8 @@
 // 세션·메시지 서버 상태를 다루는 TanStack Query 키와 훅
 import { useMutation, useQuery, useQueryClient, type Query, type QueryClient } from '@tanstack/react-query'
 import { getClientId } from '../../../api/clientId'
-import { createSession, getSession, listMessages, listSessions } from '../../../api/endpoints/sessions'
+import { ApiError } from '../../../api/client'
+import { createSession, deleteSession, getSession, listMessages, listSessions } from '../../../api/endpoints/sessions'
 import type { ChatSession, Message } from '../../../api/types'
 
 /** 첫 질문 전 세션 제목(계약 §4.1). 첫 질문을 받으면 서버가 질문으로 바꾼다 */
@@ -46,6 +47,27 @@ export function useMessages(sessionId: string) {
     // 스트리밍 중 받은 답변을 캐시에 직접 붙이므로(Step 4) 자동 재조회로 덮어쓰지 않는다
     staleTime: Infinity,
     refetchOnWindowFocus: false,
+  })
+}
+
+/**
+ * 세션 삭제. 404(이미 지움 등)도 지운 것으로 보고 목록에서 뺀다(계약 4.1).
+ * onDeleted는 캐시를 버리기 전에 부른다. 보던 대화면 먼저 화면을 옮겨야 지운 세션을 다시 조회하지 않는다
+ */
+export function useDeleteSession(onDeleted?: (sessionId: string) => void) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (sessionId: string) =>
+      deleteSession(sessionId).catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 404) return
+        throw error
+      }),
+    onSuccess: (_data, sessionId) => {
+      onDeleted?.(sessionId)
+      queryClient.setQueryData<ChatSession[]>(sessionKeys.list, (list) => list?.filter((s) => s.id !== sessionId))
+      queryClient.removeQueries({ queryKey: sessionKeys.detail(sessionId) })
+      queryClient.removeQueries({ queryKey: sessionKeys.messages(sessionId) })
+    },
   })
 }
 

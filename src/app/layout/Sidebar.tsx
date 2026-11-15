@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import { Link, NavLink } from 'react-router'
 import { ScrapList } from '../../features/scrap/ui/ScrapList'
 import { useSessions } from '../../features/session/api/queries'
+import { DeleteSessionButton } from '../../features/session/ui/DeleteSessionButton'
 import { ResetClientIdButton } from '../../features/session/ui/ResetClientIdButton'
 import { PlusIcon, SearchIcon } from '../../shared/ui/icons'
 import { Skeleton } from '../../shared/ui/Skeleton'
@@ -70,17 +71,18 @@ function SessionList() {
   return (
     <ul className="space-y-0.5">
       {sessions.data.map((session) => (
-        <li key={session.id}>
+        <li key={session.id} className="flex items-center gap-0.5">
           <NavLink
             to={`/chat/${encodeURIComponent(session.id)}`}
             className={({ isActive }) =>
-              `block truncate rounded-2xl px-2 py-2 text-sm ${
+              `block min-w-0 flex-1 truncate rounded-2xl px-2 py-2 text-sm ${
                 isActive ? 'bg-brand-100 font-medium text-brand-800' : 'text-slate-700 hover:bg-brand-50'
               }`
             }
           >
             {session.title}
           </NavLink>
+          <DeleteSessionButton session={session} />
         </li>
       ))}
     </ul>

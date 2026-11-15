@@ -1,4 +1,4 @@
-// 세션 생성·목록·단건·메시지 이력 mock 핸들러
+// 세션 생성·목록·단건·삭제·메시지 이력 mock 핸들러
 import { http, HttpResponse } from 'msw'
 import type { ChatSession, CreateSessionRequest, Profile } from '../../api/types'
 import { createUuid } from '../../shared/lib/uuid'
@@ -65,6 +65,17 @@ export const sessionHandlers = [
 
     const found = lookupSession(clientId, String(params.sessionId))
     return found.kind === 'owned' ? HttpResponse.json(found.session) : sessionNotFound()
+  }),
+
+  http.delete(api('/sessions/:sessionId'), ({ request, params }) => {
+    const clientId = readClientId(request)
+    if (clientId instanceof Response) return clientId
+
+    const sessionId = String(params.sessionId)
+    if (lookupSession(clientId, sessionId).kind !== 'owned') return sessionNotFound()
+    store.sessions.delete(sessionId)
+    store.messages.delete(sessionId)
+    return new HttpResponse(null, { status: 204 })
   }),
 
   http.get(api('/sessions/:sessionId/messages'), ({ request, params }) => {
