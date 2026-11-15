@@ -27,9 +27,16 @@ function hasFocusInputFlag(state: unknown): boolean {
 }
 
 /** 신청 가이드 대상: 정책을 참조한 마지막 답변의 정책들(계획 Step 6) */
-function lastReferencedPolicies(messages: Message[] | undefined): PolicySummary[] {
-  const answer = messages?.findLast((message) => message.role === 'assistant' && message.policies?.length)
-  return answer?.policies ?? []
+/** 이 채팅방 답변에 나온 정책 전부. 최근 답변 것부터, 같은 정책은 한 번만 */
+function roomPolicies(messages: Message[] | undefined): PolicySummary[] {
+  const byId = new Map<string, PolicySummary>()
+  for (const message of (messages ?? []).toReversed()) {
+    if (message.role !== 'assistant') continue
+    for (const policy of message.policies ?? []) {
+      if (!byId.has(policy.id)) byId.set(policy.id, policy)
+    }
+  }
+  return [...byId.values()]
 }
 
 export function ChatPage() {
@@ -76,7 +83,7 @@ function ChatView({ sessionId }: { sessionId: string }) {
         <QuickActions
           sessionId={sessionId}
           hasMessages={Boolean(messages.data?.length)}
-          guidePolicies={lastReferencedPolicies(messages.data)}
+          guidePolicies={roomPolicies(messages.data)}
         />
         <ChatInput status={chat.status} onSend={chat.send} onStop={chat.stop} autoFocus={shouldFocusInput} />
       </div>

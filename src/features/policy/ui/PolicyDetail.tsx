@@ -1,5 +1,6 @@
 // 정책 상세: 데스크톱은 가운데 모달, 모바일은 풀스크린. 원문 링크는 http(s)만 새 탭으로 연다
 import { useId, type ReactNode } from 'react'
+import { useMatch } from 'react-router'
 import { ApiError } from '../../../api/client'
 import type { PolicyDetail as PolicyDetailData } from '../../../api/types'
 import { formatApplyPeriod, policyDday } from '../../../shared/lib/dday'
@@ -8,6 +9,7 @@ import { Dialog } from '../../../shared/ui/Dialog'
 import { CloseIcon } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { useUiStore } from '../../../shared/ui/uiStore'
+import { PolicyGuide } from '../../guide/ui/PolicyGuide'
 import { ScrapToggle } from '../../scrap/ui/ScrapToggle'
 import { usePolicy } from '../api/queries'
 import { ddayClass, policyTags } from '../model/labels'
@@ -36,6 +38,7 @@ function isNotFound(error: Error | null): boolean {
 
 function PolicyDetailContent({ policyId, titleId, onClose }: ContentProps) {
   const policy = usePolicy(policyId)
+  const sessionId = useMatch('/chat/:sessionId')?.params.sessionId
   const notFound = isNotFound(policy.error)
 
   return (
@@ -75,7 +78,11 @@ function PolicyDetailContent({ policyId, titleId, onClose }: ContentProps) {
           </button>
         </div>
       ) : (
-        <PolicyBody policy={policy.data} />
+        <>
+          <PolicyBody policy={policy.data} />
+          {/* 가이드는 세션 프로필·대화로 만들므로 채팅방 화면에서 연 상세에서만 보인다(계약 4.7) */}
+          {sessionId && <PolicyGuide sessionId={sessionId} policyId={policy.data.id} />}
+        </>
       )}
     </>
   )

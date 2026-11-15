@@ -1,9 +1,10 @@
-// 신청 가이드 PDF 통합 테스트: 대상 정책 선택, 생성 후 'PDF 열기' 링크(새 탭), 실패 토스트, 안전하지 않은 주소 차단
-import { screen, within } from '@testing-library/react'
+// 신청 가이드 PDF 통합 테스트: 대상 정책 선택(채팅방 전체 카드), 정책 상세의 가이드 버튼, 'PDF 열기' 링크(새 탭), 실패 토스트, 안전하지 않은 주소 차단
+import { act, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { createSession } from '../../../api/endpoints/sessions'
 import type { Message, PolicySummary } from '../../../api/types'
+import { useUiStore } from '../../../shared/ui/uiStore'
 import { renderApp, server, setupMockApi } from '../../../test/renderApp'
 
 setupMockApi()
@@ -38,8 +39,25 @@ const DEPOSIT_LOAN: PolicySummary = {
   sourceUrl: null,
 }
 
-/** 이미 답변을 받은 대화를 연다. 마지막 답변이 policies를 참조한다 */
-async function openChatWithAnswer(policies: PolicySummary[]) {
+const userMessage = (id: string): Message => ({
+  id,
+  clientMessageId: `c-${id}`,
+  role: 'user',
+  content: '월세 지원',
+  policies: null,
+  createdAt: '2026-10-18T10:00:00+09:00',
+})
+const answer = (id: string, content: string, policies: PolicySummary[]): Message => ({
+  id,
+  clientMessageId: null,
+  role: 'assistant',
+  content,
+  policies,
+  createdAt: '2026-10-18T10:00:05+09:00',
+})
+
+/** history를 가진 대화를 열고 lastAnswer 문구가 보일 때까지 기다린다 */
+async function openChat(history: Message[], lastAnswer: string) {
   const session = await createSession({
     profile: {
       region: '11680',
@@ -52,16 +70,53 @@ async function openChatWithAnswer(policies: PolicySummary[]) {
       specialField: 'NONE',
     },
   })
-  const history: Message[] = [
-    { id: 'm1', clientMessageId: 'c1', role: 'user', content: '월세 지원', policies: null, createdAt: '2026-10-18T10:00:00+09:00' },
-    { id: 'm2', clientMessageId: null, role: 'assistant', content: '안내드려요', policies, createdAt: '2026-10-18T10:00:05+09:00' },
-  ]
   server.use(http.get(MESSAGES_URL, () => HttpResponse.json(history)))
   const rendered = renderApp(`/chat/${session.id}`)
-  await screen.findByText('안내드려요')
+  await screen.findByText(lastAnswer)
+  return rendered
+}
+
+/** 이미 답변을 받은 대화를 열고 가이드 패널을 연다. 마지막 답변이 policies를 참조한다 */
+async function openChatWithAnswer(policies: PolicySummary[]) {
+  const rendered = await openChat([userMessage('m1'), answer('m2', '안내드려요', policies)], '안내드려요')
   await rendered.user.click(screen.getByRole('button', { name: '신청 가이드 PDF' }))
   return { ...rendered, panel: screen.getByRole('region', { name: '신청 가이드 PDF' }) }
 }
+
+describe('정책 상세의 신청 가이드', () => {
+  it('채팅방에서 연 상세에서는 지금 채팅방과 그 정책으로 가이드를 만든다', async () => {
+    let requested: { sessionId: unknown; body: unknown } | null = null
+    server.use(
+      http.post(GUIDES_URL, async ({ request, params }) => {
+        requested = { sessionId: params.sessionId, body: await request.json() }
+        return HttpResponse.json(
+          { policyId: MONTHLY_RENT.id, pdfUrl: PDF_URL, expiresAt: '2099-01-01T00:00:00+09:00', outsideProfile: true },
+          { status: 201 },
+        )
+      }),
+    )
+    const { user, router } = await openChat([userMessage('m1'), answer('m2', '안내드려요', [MONTHLY_RENT])], '안내드려요')
+    await user.click(screen.getByRole('button', { name: '상세보기' }))
+    const detail = await screen.findByRole('dialog', { name: MONTHLY_RENT.title })
+
+    await user.click(await within(detail).findByRole('button', { name: '신청 가이드 만들기' }))
+
+    expect(await within(detail).findByRole('link', { name: /PDF 열기/ })).toHaveAttribute('href', PDF_HREF)
+    expect(within(detail).getByText(OUTSIDE_PROFILE_NOTICE)).toBeInTheDocument()
+    expect(requested).toEqual({
+      sessionId: router.state.location.pathname.split('/').at(-1),
+      body: { policyId: MONTHLY_RENT.id },
+    })
+  })
+
+  it('채팅방 밖에서 연 상세에는 가이드 버튼이 없다', async () => {
+    renderApp('/')
+    act(() => useUiStore.getState().openPolicyDetail(MONTHLY_RENT.id))
+
+    const detail = await screen.findByRole('dialog', { name: MONTHLY_RENT.title })
+    expect(within(detail).queryByRole('button', { name: '신청 가이드 만들기' })).not.toBeInTheDocument()
+  })
+})
 
 describe('신청 가이드 PDF', () => {
   it('대상 정책을 골라 만들면 새 탭으로 여는 PDF 링크 버튼을 보여 준다', async () => {
@@ -157,6 +212,25 @@ describe('신청 가이드 PDF', () => {
     expect(await within(panel).findByText('PDF 링크가 만료됐어요. 다시 만들어 주세요.')).toBeInTheDocument()
     expect(within(panel).queryByRole('link')).not.toBeInTheDocument()
     expect(within(panel).getByRole('button', { name: '다시 만들기' })).toBeInTheDocument()
+  })
+
+  it('앞선 답변에 나온 정책도 고를 수 있고, 같은 정책은 한 번만 보여 준다(최신 답변 것부터)', async () => {
+    const { user } = await openChat(
+      [
+        userMessage('m1'),
+        answer('m2', '첫 답변', [MONTHLY_RENT]),
+        userMessage('m3'),
+        answer('m4', '정책 없는 답변', []),
+        userMessage('m5'),
+        answer('m6', '두 번째 답변', [DEPOSIT_LOAN, MONTHLY_RENT]),
+      ],
+      '두 번째 답변',
+    )
+    await user.click(screen.getByRole('button', { name: '신청 가이드 PDF' }))
+    const panel = screen.getByRole('region', { name: '신청 가이드 PDF' })
+
+    const radios = within(panel).getAllByRole('radio')
+    expect(radios.map((radio) => radio.getAttribute('value'))).toEqual([DEPOSIT_LOAN.id, MONTHLY_RENT.id])
   })
 
   it('대상 정책이 하나면 미리 골라 둔다', async () => {

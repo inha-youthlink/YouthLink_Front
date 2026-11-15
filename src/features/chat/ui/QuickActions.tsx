@@ -26,7 +26,7 @@ interface QuickActionsProps {
   sessionId: string
   /** 주고받은 메시지가 없으면 요약할 내용이 없다 */
   hasMessages: boolean
-  /** 신청 가이드 대상. 정책을 참조한 마지막 답변의 정책 */
+  /** 신청 가이드 대상. 이 채팅방 답변에 나온 정책(최신순, 중복 없음) */
   guidePolicies: PolicySummary[]
 }
 

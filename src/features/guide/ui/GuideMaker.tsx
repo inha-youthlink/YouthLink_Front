@@ -22,7 +22,7 @@ function msUntil(expiresAt: string): number | null {
 const MAX_TIMEOUT_MS = 2 ** 31 - 1
 
 /** 생성된 PDF 링크. 만료되면 링크를 거두고 다시 만들기만 남긴다(만료된 링크를 공유·클릭하지 않게) */
-function GuideReady({ result, onReset }: { result: GuideResult; onReset: () => void }) {
+export function GuideReady({ result, onReset }: { result: GuideResult; onReset: () => void }) {
   const [isExpired, setIsExpired] = useState(() => (msUntil(result.expiresAt) ?? 1) <= 0)
   const pdfUrl = toSafePdfUrl(result.pdfUrl)
   const expiry = formatExpiry(result.expiresAt)
@@ -77,7 +77,7 @@ function GuideReady({ result, onReset }: { result: GuideResult; onReset: () => v
 }
 
 interface GuideMakerProps {
-  /** 정책을 참조한 마지막 답변의 정책. 비어 있으면 만들 수 없다 */
+  /** 이 채팅방 답변에 나온 정책. 비어 있으면 만들 수 없다 */
   policies: PolicySummary[]
   /** 생성 결과가 패널을 닫거나 새 답변이 와도 남도록 채팅 화면이 갖는 mutation */
   guide: CreateGuideMutation
