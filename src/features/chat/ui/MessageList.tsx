@@ -27,7 +27,7 @@ function BotIcon() {
   )
 }
 
-function Avatar() {
+export function Avatar() {
   return (
     <div aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand-100 to-brand-200 text-brand-700 shadow-sm">
       <BotIcon />
@@ -114,7 +114,7 @@ export function MessageList({ messages, draft, status, error, onRetry }: Message
   )
 }
 
-function UserBubble({ content }: { content: string }) {
+export function UserBubble({ content }: { content: string }) {
   return (
     <div className="flex justify-end">
       <p className="max-w-[85%] rounded-[1.75rem] rounded-br-lg bg-linear-to-br from-brand-600 to-brand-700 px-5 py-3 text-sm break-words whitespace-pre-wrap text-white shadow-sm shadow-brand-200">

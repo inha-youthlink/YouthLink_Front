@@ -7,6 +7,7 @@ import { useChatStream } from '../../features/chat/hooks/useChatStream'
 import { ChatInput } from '../../features/chat/ui/ChatInput'
 import { MessageList } from '../../features/chat/ui/MessageList'
 import { QuickActions } from '../../features/chat/ui/QuickActions'
+import { PolicyFinderModal } from '../../features/finder/ui/PolicyFinderModal'
 import { useMessages, useSession } from '../../features/session/api/queries'
 import { ChatHeader } from '../../features/session/ui/ChatHeader'
 import { Skeleton } from '../../shared/ui/Skeleton'
@@ -55,6 +56,7 @@ function ChatView({ sessionId }: { sessionId: string }) {
   // 새 채팅 모달에서 막 만든 대화로 왔을 때만 입력창에 포커스를 준다(NewChatModal의 navigate state).
   // 처음 마운트할 때 한 번만 읽고 기록에서 지워, 뒤로·앞으로 이동이나 새로고침 때 다시 잡지 않게 한다
   const [shouldFocusInput] = useState(() => hasFocusInputFlag(location.state))
+  const [isFinderOpen, setIsFinderOpen] = useState(false)
   useEffect(() => {
     if (hasFocusInputFlag(location.state)) navigate(location.pathname, { replace: true, state: null })
   }, [location, navigate])
@@ -84,9 +86,16 @@ function ChatView({ sessionId }: { sessionId: string }) {
           sessionId={sessionId}
           hasMessages={Boolean(messages.data?.length)}
           guidePolicies={roomPolicies(messages.data)}
+          onOpenFinder={() => setIsFinderOpen(true)}
         />
         <ChatInput status={chat.status} onSend={chat.send} onStop={chat.stop} autoFocus={shouldFocusInput} />
       </div>
+      <PolicyFinderModal
+        open={isFinderOpen}
+        onClose={() => setIsFinderOpen(false)}
+        session={session.data}
+        onAskInChat={chat.send}
+      />
     </>
   )
 }
