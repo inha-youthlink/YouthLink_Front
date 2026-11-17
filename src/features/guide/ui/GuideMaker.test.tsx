@@ -96,7 +96,9 @@ describe('정책 상세의 신청 가이드', () => {
       }),
     )
     const { user, router } = await openChat([userMessage('m1'), answer('m2', '안내드려요', [MONTHLY_RENT])], '안내드려요')
-    await user.click(screen.getByRole('button', { name: '상세보기' }))
+    // 오른쪽 목록에도 같은 카드가 있으므로 답변 카드에서 연다
+    const chatLog = screen.getByRole('log', { name: '대화 내용' })
+    await user.click(within(chatLog).getByRole('button', { name: '상세보기' }))
     const detail = await screen.findByRole('dialog', { name: MONTHLY_RENT.title })
 
     await user.click(await within(detail).findByRole('button', { name: '신청 가이드 만들기' }))

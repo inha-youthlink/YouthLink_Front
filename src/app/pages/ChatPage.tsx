@@ -1,5 +1,5 @@
 // /chat/:sessionId 화면: 세션과 메시지를 조회하고, 없는 세션이면 처음 화면으로 보낸다
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import type { Message, PolicySummary } from '../../api/types'
@@ -7,7 +7,10 @@ import { useChatStream } from '../../features/chat/hooks/useChatStream'
 import { ChatInput } from '../../features/chat/ui/ChatInput'
 import { MessageList } from '../../features/chat/ui/MessageList'
 import { QuickActions } from '../../features/chat/ui/QuickActions'
-import { PolicyFinderModal } from '../../features/finder/ui/PolicyFinderModal'
+import { latestChatPolicies, pickLiveSource, type LastActivity } from '../../features/finder/model/liveSource'
+import type { FinderAnswer } from '../../features/finder/model/questions'
+import { LivePolicyPanel } from '../../features/finder/ui/LivePolicyPanel'
+import { PolicyFinderPanel } from '../../features/finder/ui/PolicyFinderPanel'
 import { useMessages, useSession } from '../../features/session/api/queries'
 import { ChatHeader } from '../../features/session/ui/ChatHeader'
 import { Skeleton } from '../../shared/ui/Skeleton'
@@ -56,7 +59,17 @@ function ChatView({ sessionId }: { sessionId: string }) {
   // 새 채팅 모달에서 막 만든 대화로 왔을 때만 입력창에 포커스를 준다(NewChatModal의 navigate state).
   // 처음 마운트할 때 한 번만 읽고 기록에서 지워, 뒤로·앞으로 이동이나 새로고침 때 다시 잡지 않게 한다
   const [shouldFocusInput] = useState(() => hasFocusInputFlag(location.state))
-  const [isFinderOpen, setIsFinderOpen] = useState(false)
+  const [finderState, setFinderState] = useState<'closed' | 'open' | 'minimized'>('closed')
+  // 도우미 답은 오른쪽 목록 기준이 되므로 패널이 아니라 여기서 갖는다
+  const [finderAnswers, setFinderAnswers] = useState<FinderAnswer[]>([])
+  const [lastActivity, setLastActivity] = useState<LastActivity>('chat')
+  // 답변을 받는 동안 이 화면은 프레임마다 다시 그려진다. 카드 배열은 바뀌기 전까지 같은 참조라
+  // 기준이 실제로 바뀔 때만 새 객체를 만들어 오른쪽 목록(memo)이 다시 그려지지 않게 한다
+  const chatPolicies = latestChatPolicies(messages.data, chat.draft?.policies)
+  const liveSource = useMemo(
+    () => pickLiveSource({ lastActivity, finderAnswers, chatPolicies, sessionId }),
+    [lastActivity, finderAnswers, chatPolicies, sessionId],
+  )
   useEffect(() => {
     if (hasFocusInputFlag(location.state)) navigate(location.pathname, { replace: true, state: null })
   }, [location, navigate])
@@ -65,37 +78,67 @@ function ChatView({ sessionId }: { sessionId: string }) {
   if (session.isPending) return <Skeleton label="대화를 불러오는 중…" className={CONTENT_SKELETON_CLASS} />
   if (session.isError) return <LoadError onRetry={() => session.refetch()} />
 
+  function sendChat(text: string): boolean {
+    const isSent = chat.send(text)
+    if (isSent) setLastActivity('chat')
+    return isSent
+  }
+
+  function changeFinderAnswers(next: FinderAnswer[]) {
+    setFinderAnswers(next)
+    setLastActivity('finder')
+  }
+
+  function closeFinder() {
+    setFinderState('closed')
+    setFinderAnswers([])
+  }
+
   return (
     <>
       <ChatHeader session={session.data} />
-      {messages.isPending ? (
-        <Skeleton lines={4} label="대화를 불러오는 중…" className={`flex-1 ${CONTENT_SKELETON_CLASS}`} />
-      ) : messages.isError ? (
-        <LoadError onRetry={() => messages.refetch()} />
-      ) : (
-        <MessageList
-          messages={messages.data}
-          draft={chat.draft}
-          status={chat.status}
-          error={chat.error}
-          onRetry={chat.retry}
-        />
-      )}
-      <div className="mx-auto w-full max-w-3xl space-y-2 px-4 pt-2 pb-4 md:px-8">
-        <QuickActions
-          sessionId={sessionId}
-          hasMessages={Boolean(messages.data?.length)}
-          guidePolicies={roomPolicies(messages.data)}
-          onOpenFinder={() => setIsFinderOpen(true)}
-        />
-        <ChatInput status={chat.status} onSend={chat.send} onStop={chat.stop} autoFocus={shouldFocusInput} />
+      {/* 왼쪽은 채팅, 오른쪽은 지금 기준에 맞는 정책 목록(xl 이상) */}
+      <div className="flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+          {messages.isPending ? (
+            <Skeleton lines={4} label="대화를 불러오는 중…" className={`flex-1 ${CONTENT_SKELETON_CLASS}`} />
+          ) : messages.isError ? (
+            <LoadError onRetry={() => messages.refetch()} />
+          ) : (
+            <MessageList
+              messages={messages.data}
+              draft={chat.draft}
+              status={chat.status}
+              error={chat.error}
+              onRetry={chat.retry}
+            />
+          )}
+          {/* 도우미 패널은 이 영역 바로 위에 떠서 입력창과 오른쪽 끝을 맞춘다 */}
+          <div className="relative mx-auto w-full max-w-3xl space-y-2 px-4 pt-2 pb-4 md:px-8">
+            {finderState !== 'closed' && (
+              <PolicyFinderPanel
+                session={session.data}
+                answers={finderAnswers}
+                onAnswersChange={changeFinderAnswers}
+                isMinimized={finderState === 'minimized'}
+                onToggleMinimize={() => setFinderState((state) => (state === 'open' ? 'minimized' : 'open'))}
+                onClose={closeFinder}
+                onAskInChat={sendChat}
+              />
+            )}
+            <QuickActions
+              sessionId={sessionId}
+              hasMessages={Boolean(messages.data?.length)}
+              guidePolicies={roomPolicies(messages.data)}
+              isFinderOpen={finderState === 'open'}
+              // 열려 있으면 접고, 닫혔거나 접혀 있으면 편다
+              onToggleFinder={() => setFinderState((state) => (state === 'open' ? 'minimized' : 'open'))}
+            />
+            <ChatInput status={chat.status} onSend={sendChat} onStop={chat.stop} autoFocus={shouldFocusInput} />
+          </div>
+        </div>
+        <LivePolicyPanel sessionId={sessionId} source={liveSource} />
       </div>
-      <PolicyFinderModal
-        open={isFinderOpen}
-        onClose={() => setIsFinderOpen(false)}
-        session={session.data}
-        onAskInChat={chat.send}
-      />
     </>
   )
 }

@@ -9,13 +9,21 @@ const CHIP_CLASS =
 interface FinderQuestionStepProps {
   question: FinderQuestion
   onAnswer: (answer: FinderAnswer) => void
+  /** 사용자가 패널 안에서 누른 뒤에만 true. 패널을 막 열었을 때 채팅에서 포커스를 뺏지 않는다 */
+  autoFocus: boolean
   /** 결과에서 '다르게 적기'로 돌아왔으면 입력칸을 바로 연다 */
   startTyping?: boolean
   /** 첫 질문에는 되돌아갈 곳이 없어 넘기지 않는다 */
   onBack?: () => void
 }
 
-export function FinderQuestionStep({ question, onAnswer, startTyping = false, onBack }: FinderQuestionStepProps) {
+export function FinderQuestionStep({
+  question,
+  onAnswer,
+  autoFocus,
+  startTyping = false,
+  onBack,
+}: FinderQuestionStepProps) {
   const [isTyping, setIsTyping] = useState(startTyping)
   const [text, setText] = useState('')
   const questionId = useId()
@@ -24,11 +32,10 @@ export function FinderQuestionStep({ question, onAnswer, startTyping = false, on
   const inputRef = useRef<HTMLInputElement>(null)
   const typeButtonRef = useRef<HTMLButtonElement>(null)
 
-  // 새 질문이 나오면 첫 선택지로 포커스를 옮겨 키보드로 바로 고르게 한다.
-  // 창을 처음 열 때는 이 effect 뒤에 다이얼로그가 닫기 버튼으로 포커스를 옮긴다
+  // 새 질문이 나오면 첫 선택지로 포커스를 옮겨 키보드로 바로 고르게 한다
   useEffect(() => {
-    if (!startTyping) groupRef.current?.querySelector('button')?.focus()
-  }, [startTyping])
+    if (autoFocus && !startTyping) groupRef.current?.querySelector('button')?.focus()
+  }, [autoFocus, startTyping])
 
   useEffect(() => {
     if (isTyping) inputRef.current?.focus()

@@ -28,11 +28,18 @@ interface QuickActionsProps {
   hasMessages: boolean
   /** 신청 가이드 대상. 이 채팅방 답변에 나온 정책(최신순, 중복 없음) */
   guidePolicies: PolicySummary[]
-  /** 정책 찾기 도우미 창은 패널이 아닌 별도 창이라 채팅 화면이 연다 */
-  onOpenFinder: () => void
+  /** 정책 찾기 도우미는 채팅 위에 뜨는 별도 패널이라 채팅 화면이 열고 닫는다 */
+  isFinderOpen: boolean
+  onToggleFinder: () => void
 }
 
-export function QuickActions({ sessionId, hasMessages, guidePolicies, onOpenFinder }: QuickActionsProps) {
+export function QuickActions({
+  sessionId,
+  hasMessages,
+  guidePolicies,
+  isFinderOpen,
+  onToggleFinder,
+}: QuickActionsProps) {
   const openPolicyDetail = useUiStore((state) => state.openPolicyDetail)
   const [panel, setPanel] = useState<Panel | null>(null)
   const titleId = useId()
@@ -101,7 +108,7 @@ export function QuickActions({ sessionId, hasMessages, guidePolicies, onOpenFind
       )}
       {/* 좁은 화면에서는 줄을 바꾸지 않고 가로로 스크롤한다 */}
       <div className="flex gap-2 overflow-x-auto">
-        <button type="button" onClick={onOpenFinder} className={ACTION_CLASS}>
+        <button type="button" onClick={onToggleFinder} aria-expanded={isFinderOpen} className={ACTION_CLASS}>
           정책 찾기 도우미
         </button>
         <button

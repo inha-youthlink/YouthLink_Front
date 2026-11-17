@@ -34,6 +34,12 @@ export function FinderResults({ answers, sessionId, onBack, onRetype, onReset, o
     containerRef.current?.focus()
   }, [])
 
+  // 결과는 답한 뒤에 늦게 와서 내용이 길어진다. 받은 뒤 아래 버튼 줄까지 보이게 내린다(jsdom에는 scrollIntoView가 없다)
+  const actionsRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!search.isPending) actionsRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [search.isPending])
+
   return (
     <div ref={containerRef} tabIndex={-1} className="space-y-3 outline-none">
       {search.isPending && <BotBubble>조건에 맞는 정책을 찾고 있어요…</BotBubble>}
@@ -56,7 +62,11 @@ export function FinderResults({ answers, sessionId, onBack, onRetype, onReset, o
         <BotBubble>{resultText(answerPath(answers), items.length, search.data.totalElements, isFreeText)}</BotBubble>
       )}
       {items.length > 0 && (
-        <ol aria-label="찾은 정책" className={`grid gap-2 ${BUBBLE_INDENT_CLASS}`}>
+        <p className={`hidden text-xs text-brand-700 xl:block ${BUBBLE_INDENT_CLASS}`}>오른쪽 목록에서 볼 수 있어요.</p>
+      )}
+      {/* xl 이상은 오른쪽 목록이 같은 결과를 보여 주므로 여기서는 숨긴다 */}
+      {items.length > 0 && (
+        <ol aria-label="찾은 정책" className={`grid gap-2 xl:hidden ${BUBBLE_INDENT_CLASS}`}>
           {items.map((policy) => (
             <li key={policy.id}>
               <PolicyCard policy={policy} onOpenDetail={openPolicyDetail} />
@@ -65,7 +75,7 @@ export function FinderResults({ answers, sessionId, onBack, onRetype, onReset, o
         </ol>
       )}
       {!search.isPending && (
-        <div className={`flex flex-wrap gap-2 ${BUBBLE_INDENT_CLASS}`}>
+        <div ref={actionsRef} className={`flex flex-wrap gap-2 ${BUBBLE_INDENT_CLASS}`}>
           {isEmpty && isFreeText ? (
             <button type="button" onClick={onRetype} className={SECONDARY_CLASS}>
               다르게 적기
