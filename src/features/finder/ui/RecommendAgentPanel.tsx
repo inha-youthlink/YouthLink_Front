@@ -1,105 +1,84 @@
-// 정책 찾기 도우미 패널: 채팅 위에 떠서(모달 아님) 챗봇이 먼저 분야·세부를 묻는다. 답은 채팅 화면이 갖고 오른쪽 목록 갱신에 쓴다
-import { Fragment, useId, useLayoutEffect, useRef, useState } from 'react'
+// 추천 에이전트 창: 채팅 화면 오른쪽 절반(md 미만은 전체)에 열려 먼저 분야·세부를 묻고, 창 안 오른쪽 열에 지금 맞는 정책을 실시간으로 보여 준다
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { ChatSession, Profile } from '../../../api/types'
 import { CloseIcon } from '../../../shared/ui/icons'
 import { UserBubble } from '../../chat/ui/MessageList'
 import { useRegions } from '../../region/api/queries'
 import { regionName } from '../../region/model/regionName'
 import { EMPLOYMENT_STATUS_LABEL } from '../../session/model/options'
+import type { LiveSource } from '../model/liveSource'
 import { chatQuestion, nextQuestion, type FinderAnswer } from '../model/questions'
 import { BotBubble, BUBBLE_INDENT_CLASS } from './BotBubble'
 import { FinderQuestionStep } from './FinderQuestionStep'
 import { FinderResults } from './FinderResults'
+import { LivePolicyPanel } from './LivePolicyPanel'
 
-const ICON_BUTTON_CLASS = 'rounded-xl p-1 text-slate-500 hover:bg-brand-50 hover:text-brand-700'
-
-interface PolicyFinderPanelProps {
+interface RecommendAgentPanelProps {
   session: ChatSession
   answers: FinderAnswer[]
   onAnswersChange: (answers: FinderAnswer[]) => void
-  isMinimized: boolean
-  onToggleMinimize: () => void
+  /** 창 안 목록의 기준. 에이전트 답과 채팅 질문 중 마지막 쪽을 채팅 화면이 고른다 */
+  liveSource: LiveSource
   /** 닫으면 채팅 화면이 답을 비운다. 다시 열면 처음부터 */
   onClose: () => void
   /** 채팅방에 질문을 보낸다. 답변을 받는 중이라 보내지 못하면 false */
   onAskInChat: (text: string) => boolean
 }
 
-export function PolicyFinderPanel({ isMinimized, onToggleMinimize, onClose, ...conversation }: PolicyFinderPanelProps) {
+export function RecommendAgentPanel({ session, liveSource, onClose, ...conversation }: RecommendAgentPanelProps) {
   const titleId = useId()
+  const panelRef = useRef<HTMLElement>(null)
+
+  // 로고 버튼은 열리면 사라지므로 창으로 포커스를 옮긴다. 모달이 아니라 가두지는 않는다
+  useEffect(() => {
+    panelRef.current?.focus()
+  }, [])
+
   return (
-    // 배경을 가리거나 포커스를 가두지 않는다. 채팅을 보면서 함께 쓰는 창이다
+    // @container: 창 너비(화면에 따라 256~600px쯤)에 맞춰 대화 | 목록 나란히 또는 대화만으로 바꾼다
     <section
+      ref={panelRef}
+      tabIndex={-1}
       aria-labelledby={titleId}
-      className="absolute right-4 bottom-full z-20 mb-2 flex w-[calc(100%-2rem)] max-w-md flex-col overflow-hidden rounded-3xl border border-brand-200 bg-white shadow-xl shadow-brand-200/60 md:right-8 md:w-[calc(100%-4rem)]"
+      className="@container absolute inset-0 z-30 flex flex-col bg-white outline-none md:static md:z-auto md:w-1/2 md:shrink-0 md:border-l md:border-brand-100 md:bg-white/70 md:backdrop-blur"
     >
-      <div className="flex items-center gap-1 border-b border-brand-100 bg-brand-50/60 px-4 py-2.5">
-        <h2 id={titleId} className="flex-1 text-sm font-semibold text-slate-900">
-          정책 찾기 도우미
-        </h2>
+      <div className="flex items-center gap-3 border-b border-brand-100 px-4 py-3">
+        <img src="/apple-touch-icon.png" alt="" className="size-9 rounded-full bg-white ring-1 ring-brand-200" />
+        <div className="min-w-0 flex-1">
+          <h2 id={titleId} className="text-sm font-semibold text-slate-900">
+            추천 에이전트
+          </h2>
+          <p className="truncate text-xs text-slate-500">먼저 여쭤보고 맞는 정책을 찾아 드려요</p>
+        </div>
         <button
           type="button"
-          onClick={onToggleMinimize}
-          aria-label={isMinimized ? '정책 찾기 도우미 펼치기' : '정책 찾기 도우미 접기'}
-          aria-expanded={!isMinimized}
-          className={ICON_BUTTON_CLASS}
+          onClick={onClose}
+          aria-label="추천 에이전트 닫기"
+          className="rounded-xl p-1 text-slate-500 hover:bg-brand-50 hover:text-brand-700"
         >
-          <ChevronIcon isUp={isMinimized} />
-        </button>
-        <button type="button" onClick={onClose} aria-label="정책 찾기 도우미 닫기" className={ICON_BUTTON_CLASS}>
-          <CloseIcon width={18} height={18} />
+          <CloseIcon />
         </button>
       </div>
-      {/* 접어도 언마운트하지 않아 적던 글자와 질문 위치가 남는다 */}
-      <FinderConversation
-        {...conversation}
-        isHidden={isMinimized}
-        onAsked={() => {
-          if (!isMinimized) onToggleMinimize()
-        }}
-      />
+      <div className="flex min-h-0 flex-1">
+        <AgentConversation session={session} {...conversation} />
+        <LivePolicyPanel sessionId={session.id} source={liveSource} />
+      </div>
     </section>
   )
 }
 
-function ChevronIcon({ isUp }: { isUp: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="18"
-      height="18"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      aria-hidden="true"
-    >
-      <path d={isUp ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-interface FinderConversationProps {
+interface AgentConversationProps {
   session: ChatSession
   answers: FinderAnswer[]
   onAnswersChange: (answers: FinderAnswer[]) => void
   onAskInChat: (text: string) => boolean
-  isHidden: boolean
-  /** 채팅으로 보낸 뒤. 답변이 보이게 패널을 접는다 */
-  onAsked: () => void
 }
 
-function FinderConversation({
-  session,
-  answers,
-  onAnswersChange,
-  onAskInChat,
-  isHidden,
-  onAsked,
-}: FinderConversationProps) {
+function AgentConversation({ session, answers, onAnswersChange, onAskInChat }: AgentConversationProps) {
   const regions = useRegions()
   const [shouldRetype, setShouldRetype] = useState(false)
   const [hasAskFailed, setHasAskFailed] = useState(false)
-  // 열자마자 포커스를 가져오지 않는다. 사용자가 패널 안에서 누른 뒤부터 새 질문으로 포커스를 옮긴다
+  // 열자마자 칩으로 포커스를 옮기지 않는다. 사용자가 창 안에서 누른 뒤부터 새 질문으로 옮긴다
   const [hasInteracted, setHasInteracted] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const question = nextQuestion(answers)
@@ -117,14 +96,9 @@ function FinderConversation({
     setHasInteracted(true)
   }
 
-  function askInChat() {
-    if (onAskInChat(chatQuestion(answers))) onAsked()
-    else setHasAskFailed(true)
-  }
-
   return (
-    <div ref={scrollRef} hidden={isHidden} className="max-h-[min(55dvh,30rem)] overflow-y-auto px-4 py-4">
-      <div role="log" aria-label="도우미 대화" className="flex flex-col gap-4">
+    <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-5">
+      <div role="log" aria-label="에이전트 대화" className="flex flex-col gap-4">
         <BotBubble>{greeting(session.profile, regionName(regions.data, session.profile.region))}</BotBubble>
         {answers.map((answer, index) => (
           // 답은 끝에서만 붙이고 떼므로 순서가 곧 정체성이다
@@ -149,7 +123,7 @@ function FinderConversation({
             onBack={() => update(answers.slice(0, -1))}
             onRetype={() => update(answers.slice(0, -1), true)}
             onReset={() => update([])}
-            onAskInChat={askInChat}
+            onAskInChat={() => setHasAskFailed(!onAskInChat(chatQuestion(answers)))}
           />
         )}
         {hasAskFailed && (

@@ -62,11 +62,13 @@ export function FinderResults({ answers, sessionId, onBack, onRetype, onReset, o
         <BotBubble>{resultText(answerPath(answers), items.length, search.data.totalElements, isFreeText)}</BotBubble>
       )}
       {items.length > 0 && (
-        <p className={`hidden text-xs text-brand-700 xl:block ${BUBBLE_INDENT_CLASS}`}>오른쪽 목록에서 볼 수 있어요.</p>
+        <p className={`hidden text-xs text-brand-700 @lg:block ${BUBBLE_INDENT_CLASS}`}>
+          오른쪽 목록에서 볼 수 있어요.
+        </p>
       )}
-      {/* xl 이상은 오른쪽 목록이 같은 결과를 보여 주므로 여기서는 숨긴다 */}
+      {/* 에이전트 창이 512px(@lg) 이상이면 오른쪽 목록이 같은 결과를 보여 주므로 여기서는 숨긴다 */}
       {items.length > 0 && (
-        <ol aria-label="찾은 정책" className={`grid gap-2 xl:hidden ${BUBBLE_INDENT_CLASS}`}>
+        <ol aria-label="찾은 정책" className={`grid gap-2 @lg:hidden ${BUBBLE_INDENT_CLASS}`}>
           {items.map((policy) => (
             <li key={policy.id}>
               <PolicyCard policy={policy} onOpenDetail={openPolicyDetail} />

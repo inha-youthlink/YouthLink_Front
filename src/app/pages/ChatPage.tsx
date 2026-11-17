@@ -9,8 +9,8 @@ import { MessageList } from '../../features/chat/ui/MessageList'
 import { QuickActions } from '../../features/chat/ui/QuickActions'
 import { latestChatPolicies, pickLiveSource, type LastActivity } from '../../features/finder/model/liveSource'
 import type { FinderAnswer } from '../../features/finder/model/questions'
-import { LivePolicyPanel } from '../../features/finder/ui/LivePolicyPanel'
-import { PolicyFinderPanel } from '../../features/finder/ui/PolicyFinderPanel'
+import { AgentLauncherButton } from '../../features/finder/ui/AgentLauncherButton'
+import { RecommendAgentPanel } from '../../features/finder/ui/RecommendAgentPanel'
 import { useMessages, useSession } from '../../features/session/api/queries'
 import { ChatHeader } from '../../features/session/ui/ChatHeader'
 import { Skeleton } from '../../shared/ui/Skeleton'
@@ -21,6 +21,9 @@ const CONTENT_SKELETON_CLASS = 'mx-auto w-full max-w-3xl px-4 py-6 md:px-8'
 
 // 서버 ID 형식이 정해지지 않아 허용 문자만 검사한다. '..' 같은 값이 API 경로(/sessions/{id})를 바꾸지 못하게 한다
 const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
+
+/** 이 너비부터 추천 에이전트를 채팅 옆 오른쪽 절반에 둔다(Tailwind md) */
+const WIDE_SCREEN_QUERY = '(min-width: 768px)'
 
 function isNotFound(error: Error | null): boolean {
   return error instanceof ApiError && error.status === 404
@@ -59,8 +62,10 @@ function ChatView({ sessionId }: { sessionId: string }) {
   // 새 채팅 모달에서 막 만든 대화로 왔을 때만 입력창에 포커스를 준다(NewChatModal의 navigate state).
   // 처음 마운트할 때 한 번만 읽고 기록에서 지워, 뒤로·앞으로 이동이나 새로고침 때 다시 잡지 않게 한다
   const [shouldFocusInput] = useState(() => hasFocusInputFlag(location.state))
-  const [finderState, setFinderState] = useState<'closed' | 'open' | 'minimized'>('closed')
-  // 도우미 답은 오른쪽 목록 기준이 되므로 패널이 아니라 여기서 갖는다
+  const [isAgentOpen, setIsAgentOpen] = useState(false)
+  // 에이전트를 닫으면 사라졌던 로고 버튼으로 포커스를 되돌린다(처음 화면에 들어올 때는 옮기지 않음)
+  const [shouldFocusLauncher, setShouldFocusLauncher] = useState(false)
+  // 에이전트 답은 창 안 목록의 기준이 되므로 창이 아니라 여기서 갖는다
   const [finderAnswers, setFinderAnswers] = useState<FinderAnswer[]>([])
   const [lastActivity, setLastActivity] = useState<LastActivity>('chat')
   // 답변을 받는 동안 이 화면은 프레임마다 다시 그려진다. 카드 배열은 바뀌기 전까지 같은 참조라
@@ -89,16 +94,24 @@ function ChatView({ sessionId }: { sessionId: string }) {
     setLastActivity('finder')
   }
 
-  function closeFinder() {
-    setFinderState('closed')
+  function closeAgent() {
+    setIsAgentOpen(false)
     setFinderAnswers([])
+    setShouldFocusLauncher(true)
+  }
+
+  // md 미만은 에이전트가 채팅을 덮으므로, 채팅으로 넘기면 답변이 보이게 닫는다
+  function askFromAgent(text: string): boolean {
+    const isSent = sendChat(text)
+    if (isSent && !window.matchMedia?.(WIDE_SCREEN_QUERY).matches) closeAgent()
+    return isSent
   }
 
   return (
     <>
       <ChatHeader session={session.data} />
-      {/* 왼쪽은 채팅, 오른쪽은 지금 기준에 맞는 정책 목록(xl 이상) */}
-      <div className="flex min-h-0 flex-1">
+      {/* 왼쪽은 채팅, 에이전트를 열면 오른쪽 절반(md 미만은 채팅 위 전체)에 추천 에이전트 */}
+      <div className="relative flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           {messages.isPending ? (
             <Skeleton lines={4} label="대화를 불러오는 중…" className={`flex-1 ${CONTENT_SKELETON_CLASS}`} />
@@ -113,31 +126,29 @@ function ChatView({ sessionId }: { sessionId: string }) {
               onRetry={chat.retry}
             />
           )}
-          {/* 도우미 패널은 이 영역 바로 위에 떠서 입력창과 오른쪽 끝을 맞춘다 */}
+          {/* 로고 버튼은 이 영역 바로 위 오른쪽에 떠서 입력창과 오른쪽 끝을 맞춘다 */}
           <div className="relative mx-auto w-full max-w-3xl space-y-2 px-4 pt-2 pb-4 md:px-8">
-            {finderState !== 'closed' && (
-              <PolicyFinderPanel
-                session={session.data}
-                answers={finderAnswers}
-                onAnswersChange={changeFinderAnswers}
-                isMinimized={finderState === 'minimized'}
-                onToggleMinimize={() => setFinderState((state) => (state === 'open' ? 'minimized' : 'open'))}
-                onClose={closeFinder}
-                onAskInChat={sendChat}
-              />
+            {!isAgentOpen && (
+              <AgentLauncherButton onClick={() => setIsAgentOpen(true)} autoFocus={shouldFocusLauncher} />
             )}
             <QuickActions
               sessionId={sessionId}
               hasMessages={Boolean(messages.data?.length)}
               guidePolicies={roomPolicies(messages.data)}
-              isFinderOpen={finderState === 'open'}
-              // 열려 있으면 접고, 닫혔거나 접혀 있으면 편다
-              onToggleFinder={() => setFinderState((state) => (state === 'open' ? 'minimized' : 'open'))}
             />
             <ChatInput status={chat.status} onSend={sendChat} onStop={chat.stop} autoFocus={shouldFocusInput} />
           </div>
         </div>
-        <LivePolicyPanel sessionId={sessionId} source={liveSource} />
+        {isAgentOpen && (
+          <RecommendAgentPanel
+            session={session.data}
+            answers={finderAnswers}
+            onAnswersChange={changeFinderAnswers}
+            liveSource={liveSource}
+            onClose={closeAgent}
+            onAskInChat={askFromAgent}
+          />
+        )}
       </div>
     </>
   )
