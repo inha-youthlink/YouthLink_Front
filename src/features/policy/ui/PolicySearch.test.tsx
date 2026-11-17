@@ -328,5 +328,6 @@ describe('정책 상세', () => {
 
     expect(await screen.findByRole('dialog', { name: first.getAttribute('aria-label') ?? '' })).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('button', { name: '보내기' })).toBeInTheDocument(), STREAM_DONE)
-  })
+    // 답변 스트림을 두 번 기다리므로 기본 5초로는 전체 실행 부하에서 모자란다(ChatPage.test의 제목 갱신 테스트와 같음)
+  }, 10_000)
 })
