@@ -327,7 +327,8 @@ describe('정책 상세', () => {
     await user.click(within(first).getByRole('button', { name: '상세보기' }))
 
     expect(await screen.findByRole('dialog', { name: first.getAttribute('aria-label') ?? '' })).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByRole('button', { name: '보내기' })).toBeInTheDocument(), STREAM_DONE)
+    // 전체 실행 부하에서는 남은 스트림이 5초를 넘기도 해 테스트 제한(10초) 안에서 더 기다린다
+    await waitFor(() => expect(screen.getByRole('button', { name: '보내기' })).toBeInTheDocument(), { timeout: 8000 })
     // 답변 스트림을 두 번 기다리므로 기본 5초로는 전체 실행 부하에서 모자란다(ChatPage.test의 제목 갱신 테스트와 같음)
   }, 10_000)
 })

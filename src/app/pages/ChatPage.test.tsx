@@ -136,7 +136,8 @@ describe('채팅 화면', () => {
 
     // mock 답변은 질문을 인용하므로 질문이 짧을수록 스트림이 짧다(커버리지 계측 중 시간 여유)
     await user.type(input, '  월세   지원  {Enter}')
-    await waitFor(() => expect(screen.getByRole('button', { name: '보내기' })).toBeInTheDocument(), STREAM_DONE)
+    // 전체 실행 부하에서는 이 스트림이 5초 가까이 걸려(변경 전에도 5.6초 측정) 테스트 제한(10초) 안에서 더 기다린다
+    await waitFor(() => expect(screen.getByRole('button', { name: '보내기' })).toBeInTheDocument(), { timeout: 8000 })
 
     // 서버(mock)는 첫 질문의 공백을 정리해 제목으로 쓴다. 상단 제목과 사이드바 목록이 함께 바뀐다
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^월세 지원$/))
