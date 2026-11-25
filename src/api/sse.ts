@@ -1,6 +1,6 @@
-// fetch 응답 스트림을 SSE 이벤트로 파싱하고 채팅 스트림 이벤트로 변환한다
+// fetch 응답 스트림을 SSE 이벤트로 파싱하고 채팅·추천 에이전트 스트림 이벤트로 변환한다
 import { ApiError, apiRequest } from './client'
-import type { ChatRequest, ChatStreamEvent, PolicySummary } from './types'
+import type { AgentCard, AgentMessage, AgentStreamEvent, ChatRequest, ChatStreamEvent, PolicySummary } from './types'
 
 export interface SSEMessage {
   event: string
@@ -141,24 +141,24 @@ function parseToken(data: string): string {
   }
 }
 
+/** POST로 SSE 스트림을 연다. 스트림 시작 전 오류(JSON)는 apiRequest가 ApiError로 던진다 */
+async function openEventStream(path: string, json: unknown, signal?: AbortSignal): Promise<ReadableStream<Uint8Array>> {
+  const res = await apiRequest(path, { method: 'POST', json, headers: { Accept: 'text/event-stream' }, signal })
+  if (!res.body || !res.headers.get('content-type')?.includes('text/event-stream')) {
+    await res.body?.cancel().catch(() => {})
+    throw new ApiError(res.status, 'UNEXPECTED_RESPONSE', '서버 응답 형식이 올바르지 않습니다.')
+  }
+  return res.body
+}
+
 export async function* streamChat(
   sessionId: string,
   request: ChatRequest,
   { signal }: { signal?: AbortSignal } = {},
 ): AsyncGenerator<ChatStreamEvent> {
-  const res = await apiRequest(`/sessions/${encodeURIComponent(sessionId)}/chat`, {
-    method: 'POST',
-    json: request,
-    headers: { Accept: 'text/event-stream' },
-    signal,
-  })
+  const body = await openEventStream(`/sessions/${encodeURIComponent(sessionId)}/chat`, request, signal)
 
-  if (!res.body || !res.headers.get('content-type')?.includes('text/event-stream')) {
-    await res.body?.cancel().catch(() => {})
-    throw new ApiError(res.status, 'UNEXPECTED_RESPONSE', '서버 응답 형식이 올바르지 않습니다.')
-  }
-
-  for await (const { event, data } of parseSSE(res.body)) {
+  for await (const { event, data } of parseSSE(body)) {
     switch (event) {
       case 'token':
         yield { type: 'token', text: parseToken(data) }
@@ -175,6 +175,56 @@ export async function* streamChat(
         return
       }
       // 그 밖의 이벤트(검증용 echo/tick 등)는 무시한다
+    }
+  }
+
+  throw new StreamIncompleteError()
+}
+
+const isAgentCard = (value: unknown): value is AgentCard =>
+  isRecord(value) && isPolicySummary(value.policy) && isNullableString(value.reason)
+
+const isAgentCards = (value: unknown): value is AgentCard[] => Array.isArray(value) && value.every(isAgentCard)
+
+const isAgentMessage = (value: unknown): value is AgentMessage =>
+  isRecord(value) &&
+  typeof value.id === 'string' &&
+  (value.role === 'user' || value.role === 'assistant') &&
+  typeof value.content === 'string' &&
+  isNullableString(value.question) &&
+  Array.isArray(value.options) &&
+  value.options.every((option) => typeof option === 'string') &&
+  isNullableString(value.createdAt)
+
+const isProgress = (value: unknown): value is { text: string } => isRecord(value) && typeof value.text === 'string'
+
+/** 추천 에이전트 답하기(계약 §4.8): progress* → cards? → message → done, 또는 error */
+export async function* streamAgent(
+  sessionId: string,
+  content: string,
+  { signal }: { signal?: AbortSignal } = {},
+): AsyncGenerator<AgentStreamEvent> {
+  const body = await openEventStream(`/sessions/${encodeURIComponent(sessionId)}/agent/messages`, { content }, signal)
+
+  for await (const { event, data } of parseSSE(body)) {
+    switch (event) {
+      case 'progress':
+        yield { type: 'progress', text: parseData(data, isProgress).text }
+        break
+      case 'cards':
+        yield { type: 'cards', cards: parseData(data, isAgentCards) }
+        break
+      case 'message':
+        yield { type: 'message', message: parseData(data, isAgentMessage) }
+        break
+      case 'done':
+        yield { type: 'done', messageId: parseData(data, isDone).messageId }
+        return
+      case 'error': {
+        const { code, message } = parseData(data, isStreamError)
+        yield { type: 'error', code, message }
+        return
+      }
     }
   }
 

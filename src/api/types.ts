@@ -1,4 +1,4 @@
-// YouthLink_RAG/docs/api-contract.md v1.0 기준의 공개 API 타입
+// YouthLink_RAG/docs/api-contract.md v1.4 기준의 공개 API 타입
 
 export type ISODate = string
 export type ISODateTime = string
@@ -181,5 +181,39 @@ export interface ChatRequest {
 export type ChatStreamEvent =
   | { type: 'token'; text: string }
   | { type: 'policies'; policies: PolicySummary[] }
+  | { type: 'done'; messageId: string }
+  | { type: 'error'; code: string; message: string }
+
+/** 추천 에이전트 카드(계약 §3.5, v1.4) */
+export interface AgentCard {
+  policy: PolicySummary
+  /** 추천 이유 한두 문장. 시작 상태의 카드는 null */
+  reason: string | null
+}
+
+export interface AgentMessage {
+  id: string
+  role: 'user' | 'assistant'
+  /** 사용자: 보낸 글자 그대로. 에이전트: 안내 문장(마크다운 아님, 줄바꿈만) */
+  content: string
+  /** 에이전트의 다음 질문. 사용자 메시지·질문 없는 답변은 null */
+  question: string | null
+  /** 질문의 선택지(0~5개). "직접 입력"은 들어 있지 않다. question이 null이면 [] */
+  options: string[]
+  /** 시작 메시지(id "start")는 저장하지 않아 null */
+  createdAt: ISODateTime | null
+}
+
+export interface AgentState {
+  /** 오래된 순. 맨 앞은 항상 시작 메시지 */
+  messages: AgentMessage[]
+  /** 지금 보일 카드(0~5개) */
+  cards: AgentCard[]
+}
+
+export type AgentStreamEvent =
+  | { type: 'progress'; text: string }
+  | { type: 'cards'; cards: AgentCard[] }
+  | { type: 'message'; message: AgentMessage }
   | { type: 'done'; messageId: string }
   | { type: 'error'; code: string; message: string }
