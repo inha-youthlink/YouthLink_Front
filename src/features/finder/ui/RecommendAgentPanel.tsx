@@ -1,33 +1,34 @@
-// 추천 에이전트 창: 채팅 화면 오른쪽 절반(md 미만은 전체)에 열려 먼저 분야·세부를 묻고, 창 안 오른쪽 열에 지금 맞는 정책을 실시간으로 보여 준다
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import type { ChatSession, Profile } from '../../../api/types'
+// 정책 추천 에이전트 창: 채팅 화면 오른쪽 절반(md 미만은 전체)에 열려 서버 대화를 이어 보여 주고, 창 안 오른쪽 열에 에이전트 카드를 보여 준다
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { ApiError } from '../../../api/client'
+import type { AgentCard, AgentMessage } from '../../../api/types'
 import { CloseIcon } from '../../../shared/ui/icons'
+import { Skeleton } from '../../../shared/ui/Skeleton'
+import { useUiStore } from '../../../shared/ui/uiStore'
 import { UserBubble } from '../../chat/ui/MessageList'
-import { useRegions } from '../../region/api/queries'
-import { regionName } from '../../region/model/regionName'
-import { EMPLOYMENT_STATUS_LABEL } from '../../session/model/options'
-import type { LiveSource } from '../model/liveSource'
-import { chatQuestion, nextQuestion, type FinderAnswer } from '../model/questions'
+import { useAgentConversation } from '../hooks/useAgentConversation'
+import { AgentOptions } from './AgentOptions'
 import { BotBubble, BUBBLE_INDENT_CLASS } from './BotBubble'
-import { FinderQuestionStep } from './FinderQuestionStep'
-import { FinderResults } from './FinderResults'
-import { LivePolicyPanel } from './LivePolicyPanel'
+import { AgentCardList, LivePolicyPanel } from './LivePolicyPanel'
 
-interface RecommendAgentPanelProps {
-  session: ChatSession
-  answers: FinderAnswer[]
-  onAnswersChange: (answers: FinderAnswer[]) => void
-  /** 창 안 목록의 기준. 에이전트 답과 채팅 질문 중 마지막 쪽을 채팅 화면이 고른다 */
-  liveSource: LiveSource
-  /** 닫으면 채팅 화면이 답을 비운다. 다시 열면 처음부터 */
-  onClose: () => void
-  /** 채팅방에 질문을 보낸다. 답변을 받는 중이라 보내지 못하면 false */
-  onAskInChat: (text: string) => boolean
+/** 채팅이 이해하지 못한 질문에 서버가 이 이름으로 안내한다(계약 §0) */
+export const AGENT_NAME = '정책 추천 에이전트'
+
+function displayError(error: unknown, fallback: string): string {
+  // 네트워크 오류(TypeError)의 영문 메시지는 보여 주지 않는다
+  return error instanceof ApiError ? error.message : fallback
 }
 
-export function RecommendAgentPanel({ session, liveSource, onClose, ...conversation }: RecommendAgentPanelProps) {
+interface RecommendAgentPanelProps {
+  sessionId: string
+  /** 닫아도 대화는 서버에 남아 다시 열면 이어서 보여 준다 */
+  onClose: () => void
+}
+
+export function RecommendAgentPanel({ sessionId, onClose }: RecommendAgentPanelProps) {
   const titleId = useId()
   const panelRef = useRef<HTMLElement>(null)
+  const agent = useAgentConversation(sessionId)
 
   // 로고 버튼은 열리면 사라지므로 창으로 포커스를 옮긴다. 모달이 아니라 가두지는 않는다
   useEffect(() => {
@@ -46,100 +47,156 @@ export function RecommendAgentPanel({ session, liveSource, onClose, ...conversat
         <img src="/apple-touch-icon.png" alt="" className="size-9 rounded-full bg-white ring-1 ring-brand-200" />
         <div className="min-w-0 flex-1">
           <h2 id={titleId} className="text-sm font-semibold text-slate-900">
-            추천 에이전트
+            {AGENT_NAME}
           </h2>
           <p className="truncate text-xs text-slate-500">먼저 여쭤보고 맞는 정책을 찾아 드려요</p>
         </div>
         <button
           type="button"
+          onClick={() => agent.reset()}
+          // 답을 만드는 중이면 서버가 409로 거절하므로 미리 막는다
+          disabled={agent.status === 'sending' || agent.isResetting || !agent.query.isSuccess}
+          className="shrink-0 rounded-full border border-brand-200 bg-white px-3 py-1 text-xs text-brand-800 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          새로 시작
+        </button>
+        <button
+          type="button"
           onClick={onClose}
-          aria-label="추천 에이전트 닫기"
+          aria-label={`${AGENT_NAME} 닫기`}
           className="rounded-xl p-1 text-slate-500 hover:bg-brand-50 hover:text-brand-700"
         >
           <CloseIcon />
         </button>
       </div>
       <div className="flex min-h-0 flex-1">
-        <AgentConversation session={session} {...conversation} />
-        <LivePolicyPanel sessionId={session.id} source={liveSource} />
+        <AgentConversation agent={agent} />
+        <LivePolicyPanel cards={agent.cards} isPending={agent.query.isPending} isError={agent.query.isError} />
       </div>
     </section>
   )
 }
 
-interface AgentConversationProps {
-  session: ChatSession
-  answers: FinderAnswer[]
-  onAnswersChange: (answers: FinderAnswer[]) => void
-  onAskInChat: (text: string) => boolean
-}
-
-function AgentConversation({ session, answers, onAnswersChange, onAskInChat }: AgentConversationProps) {
-  const regions = useRegions()
-  const [shouldRetype, setShouldRetype] = useState(false)
-  const [hasAskFailed, setHasAskFailed] = useState(false)
-  // 열자마자 칩으로 포커스를 옮기지 않는다. 사용자가 창 안에서 누른 뒤부터 새 질문으로 옮긴다
+function AgentConversation({ agent }: { agent: ReturnType<typeof useAgentConversation> }) {
+  const { query, messages, cards, status, progress, error } = agent
+  const openPolicyDetail = useUiStore((state) => state.openPolicyDetail)
+  // 열자마자 칩으로 포커스를 옮기지 않는다. 사용자가 창 안에서 보낸 뒤부터 새 질문으로 옮긴다
   const [hasInteracted, setHasInteracted] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
-  const question = nextQuestion(answers)
+  const lastMessage = messages.at(-1)
+  const lastAssistantId = messages.findLast((m) => m.role === 'assistant')?.id
+  const isBusy = status === 'sending' || agent.isResetting
 
-  // 답할 때마다 새 질문·결과가 보이게 맨 아래로 내린다
+  // 보내거나 답을 받을 때마다 새 말풍선이 보이게 맨 아래로 내린다
   useLayoutEffect(() => {
     const el = scrollRef.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [answers])
+  }, [messages.length, progress, status])
 
-  function update(next: FinderAnswer[], retype = false) {
-    onAnswersChange(next)
-    setShouldRetype(retype)
-    setHasAskFailed(false)
+  function answer(content: string) {
+    if (!agent.send(content)) return
     setHasInteracted(true)
+    // 누른 칩이 사라져 포커스가 빠지지 않게 대화 영역으로 옮긴다
+    scrollRef.current?.focus()
   }
 
   return (
-    <div ref={scrollRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-5">
-      <div role="log" aria-label="에이전트 대화" className="flex flex-col gap-4">
-        <BotBubble>{greeting(session.profile, regionName(regions.data, session.profile.region))}</BotBubble>
-        {answers.map((answer, index) => (
-          // 답은 끝에서만 붙이고 떼므로 순서가 곧 정체성이다
-          <Fragment key={index}>
-            <BotBubble>{nextQuestion(answers.slice(0, index))?.text}</BotBubble>
-            <UserBubble content={answer.label} />
-          </Fragment>
-        ))}
-        {question ? (
-          <FinderQuestionStep
-            key={question.id}
-            question={question}
-            autoFocus={hasInteracted}
-            startTyping={shouldRetype}
-            onAnswer={(answer) => update([...answers, answer])}
-            onBack={answers.length > 0 ? () => update(answers.slice(0, -1)) : undefined}
-          />
-        ) : (
-          <FinderResults
-            answers={answers}
-            sessionId={session.id}
-            onBack={() => update(answers.slice(0, -1))}
-            onRetype={() => update(answers.slice(0, -1), true)}
-            onReset={() => update([])}
-            onAskInChat={() => setHasAskFailed(!onAskInChat(chatQuestion(answers)))}
-          />
-        )}
-        {hasAskFailed && (
-          <p role="alert" className={`${BUBBLE_INDENT_CLASS} text-sm text-red-600`}>
-            지금은 채팅으로 보낼 수 없어요. 받고 있는 답변이 끝난 뒤 다시 눌러 주세요.
-          </p>
-        )}
-      </div>
+    <div ref={scrollRef} tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-5 outline-none">
+      {query.isPending ? (
+        <Skeleton lines={3} label="대화를 불러오는 중…" />
+      ) : query.isError ? (
+        <div role="alert" className="space-y-2">
+          <BotBubble>{displayError(query.error, '대화를 불러오지 못했어요.')}</BotBubble>
+          <button
+            type="button"
+            onClick={() => query.refetch()}
+            className={`${BUBBLE_INDENT_CLASS} text-sm text-brand-700 underline`}
+          >
+            다시 시도
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <div role="log" aria-label="에이전트 대화" className="flex flex-col gap-4">
+            {messages.map((message) =>
+              message.role === 'user' ? (
+                <UserBubble key={message.id} content={message.content} />
+              ) : (
+                <AgentTurn
+                  key={message.id}
+                  message={message}
+                  // 좁은 창에서는 오른쪽 목록 대신 마지막 답 아래에 카드를 둔다
+                  cards={message.id === lastAssistantId ? cards : null}
+                  // 칩은 마지막 답이고 답을 기다리지 않을 때만
+                  showOptions={message === lastMessage && status === 'idle'}
+                  autoFocus={hasInteracted}
+                  disabled={isBusy}
+                  onAnswer={answer}
+                  onOpenDetail={openPolicyDetail}
+                />
+              ),
+            )}
+          </div>
+          {/* 라이브 영역은 미리 두어야 첫 진행 문구도 읽힌다 */}
+          <div role="status">{status === 'sending' && <BotBubble>{progress ?? '답변을 준비하는 중…'}</BotBubble>}</div>
+          {status === 'error' && error && (
+            <div role="alert" className="space-y-2">
+              {/* 서버 메시지는 텍스트로만 보여 준다 */}
+              <BotBubble>{error}</BotBubble>
+              <button
+                type="button"
+                onClick={agent.retry}
+                className={`${BUBBLE_INDENT_CLASS} text-sm font-medium text-brand-700 underline`}
+              >
+                다시 보내기
+              </button>
+            </div>
+          )}
+          {agent.resetError && (
+            <p role="alert" className={`${BUBBLE_INDENT_CLASS} text-sm text-red-600`}>
+              {displayError(agent.resetError, '새로 시작하지 못했어요. 다시 눌러 주세요.')}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   )
 }
 
-/** 프로필은 이미 있으므로 다시 묻지 않고, 어떤 조건으로 찾는지만 알린다. 지역 목록을 받기 전에는 지역을 뺀다 */
-function greeting(profile: Profile, regionLabel: string | undefined): string {
-  const conditions = [regionLabel, `만 ${profile.age}세`, EMPLOYMENT_STATUS_LABEL[profile.employmentStatus]]
-    .filter(Boolean)
-    .join(' · ')
-  return `안녕하세요! 이 대화의 프로필(${conditions})에 맞는 정책을 찾아 드릴게요.\n몇 가지만 여쭤볼게요.`
+interface AgentTurnProps {
+  message: AgentMessage
+  cards: AgentCard[] | null
+  showOptions: boolean
+  autoFocus: boolean
+  disabled: boolean
+  onAnswer: (content: string) => void
+  onOpenDetail: (policyId: string) => void
+}
+
+/** 에이전트 답 하나: 안내 문장 말풍선과 질문 말풍선을 따로 그린다(마크다운 아님) */
+function AgentTurn({ message, cards, showOptions, autoFocus, disabled, onAnswer, onOpenDetail }: AgentTurnProps) {
+  return (
+    <>
+      <BotBubble>{message.content}</BotBubble>
+      {cards && cards.length > 0 && (
+        <AgentCardList
+          cards={cards}
+          label="추천 정책"
+          onOpenDetail={onOpenDetail}
+          className={`@lg:hidden ${BUBBLE_INDENT_CLASS}`}
+        />
+      )}
+      {showOptions ? (
+        <AgentOptions
+          question={message.question}
+          options={message.options}
+          onAnswer={onAnswer}
+          autoFocus={autoFocus}
+          disabled={disabled}
+        />
+      ) : (
+        message.question && <BotBubble>{message.question}</BotBubble>
+      )}
+    </>
+  )
 }

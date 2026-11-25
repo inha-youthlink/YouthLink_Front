@@ -25,7 +25,7 @@ export const sessionKeys = {
   messages: (sessionId: string) => ['messages', sessionId] as const,
 }
 
-const SESSION_SCOPED_ROOTS: ReadonlySet<unknown> = new Set(['session', 'messages'])
+const SESSION_SCOPED_ROOTS: ReadonlySet<unknown> = new Set(['session', 'messages', 'agent'])
 
 /** 특정 세션에 묶인 쿼리인지. ID를 초기화하면 이 쿼리들은 다시 조회하지 않고 버린다 */
 export function isSessionScoped(query: Query): boolean {

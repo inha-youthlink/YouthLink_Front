@@ -1,30 +1,26 @@
-// 도우미의 현재 질문: 챗봇 질문 말풍선, 선택지 칩, 알맞은 답이 없을 때 그 자리에서 여는 직접 입력칸
+// 에이전트 마지막 답의 질문 말풍선, 선택지 칩, 늘 붙는 직접 입력 칩과 그 자리에서 여는 입력칸
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { FREE_TEXT_MAX_LENGTH, freeTextAnswer, type FinderAnswer, type FinderQuestion } from '../model/questions'
 import { BotBubble, BUBBLE_INDENT_CLASS } from './BotBubble'
 
-const CHIP_CLASS =
-  'rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm text-brand-800 hover:border-brand-400 hover:bg-brand-100 aria-expanded:border-brand-600 aria-expanded:bg-white'
+/** 보내는 말의 최대 글자 수(계약 §4.8, 앞뒤 공백을 지운 뒤 1~1,000자) */
+export const CONTENT_MAX_LENGTH = 1000
 
-interface FinderQuestionStepProps {
-  question: FinderQuestion
-  onAnswer: (answer: FinderAnswer) => void
+const CHIP_CLASS =
+  'rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-sm text-brand-800 hover:border-brand-400 hover:bg-brand-100 aria-expanded:border-brand-600 aria-expanded:bg-white disabled:cursor-not-allowed disabled:opacity-50'
+
+interface AgentOptionsProps {
+  /** 질문 없는 마무리 답이면 null. 그래도 직접 입력 칩은 보인다 */
+  question: string | null
+  options: string[]
+  /** 칩 글자나 직접 적은 말을 그대로 보낸다 */
+  onAnswer: (content: string) => void
   /** 사용자가 패널 안에서 누른 뒤에만 true. 패널을 막 열었을 때 채팅에서 포커스를 뺏지 않는다 */
   autoFocus: boolean
-  /** 결과에서 '다르게 적기'로 돌아왔으면 입력칸을 바로 연다 */
-  startTyping?: boolean
-  /** 첫 질문에는 되돌아갈 곳이 없어 넘기지 않는다 */
-  onBack?: () => void
+  disabled?: boolean
 }
 
-export function FinderQuestionStep({
-  question,
-  onAnswer,
-  autoFocus,
-  startTyping = false,
-  onBack,
-}: FinderQuestionStepProps) {
-  const [isTyping, setIsTyping] = useState(startTyping)
+export function AgentOptions({ question, options, onAnswer, autoFocus, disabled = false }: AgentOptionsProps) {
+  const [isTyping, setIsTyping] = useState(false)
   const [text, setText] = useState('')
   const questionId = useId()
   const inputId = useId()
@@ -34,8 +30,8 @@ export function FinderQuestionStep({
 
   // 새 질문이 나오면 첫 선택지로 포커스를 옮겨 키보드로 바로 고르게 한다
   useEffect(() => {
-    if (autoFocus && !startTyping) groupRef.current?.querySelector('button')?.focus()
-  }, [autoFocus, startTyping])
+    if (autoFocus) groupRef.current?.querySelector('button')?.focus()
+  }, [autoFocus])
 
   useEffect(() => {
     if (isTyping) inputRef.current?.focus()
@@ -43,7 +39,8 @@ export function FinderQuestionStep({
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (text.trim()) onAnswer(freeTextAnswer(text))
+    const content = text.trim()
+    if (content && !disabled) onAnswer(content)
   }
 
   function closeTyping() {
@@ -61,17 +58,29 @@ export function FinderQuestionStep({
 
   return (
     <div className="space-y-3">
-      <BotBubble id={questionId}>{question.text}</BotBubble>
+      {question && <BotBubble id={questionId}>{question}</BotBubble>}
       <div className={`space-y-3 ${BUBBLE_INDENT_CLASS}`}>
-        <div ref={groupRef} role="group" aria-labelledby={questionId} className="flex flex-wrap gap-2">
-          {question.choices.map((choice) => (
-            <button key={choice.label} type="button" onClick={() => onAnswer(choice)} className={CHIP_CLASS}>
-              {choice.label}
+        <div
+          ref={groupRef}
+          role="group"
+          {...(question ? { 'aria-labelledby': questionId } : { 'aria-label': '답 고르기' })}
+          className="flex flex-wrap gap-2"
+        >
+          {options.map((option) => (
+            <button
+              key={option}
+              type="button"
+              disabled={disabled}
+              onClick={() => onAnswer(option)}
+              className={CHIP_CLASS}
+            >
+              {option}
             </button>
           ))}
           <button
             ref={typeButtonRef}
             type="button"
+            disabled={disabled}
             aria-expanded={isTyping}
             onClick={() => (isTyping ? closeTyping() : setIsTyping(true))}
             className={CHIP_CLASS}
@@ -88,25 +97,21 @@ export function FinderQuestionStep({
               ref={inputRef}
               id={inputId}
               value={text}
-              maxLength={FREE_TEXT_MAX_LENGTH}
+              maxLength={CONTENT_MAX_LENGTH}
+              disabled={disabled}
               onChange={(event) => setText(event.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="짧은 낱말로 적어 주세요. 예: 이사비"
+              placeholder="원하는 것을 자유롭게 적어 주세요. 예: 이사비"
               className="min-w-0 flex-1 rounded-full border border-brand-200 px-4 py-2 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none"
             />
             <button
               type="submit"
-              disabled={!text.trim()}
+              disabled={disabled || !text.trim()}
               className="shrink-0 rounded-full bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-brand-200"
             >
               확인
             </button>
           </form>
-        )}
-        {onBack && (
-          <button type="button" onClick={onBack} className="text-sm text-slate-500 underline hover:text-brand-700">
-            ← 이전 질문
-          </button>
         )}
       </div>
     </div>

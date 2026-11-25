@@ -1,9 +1,9 @@
 // @vitest-environment node
-// SSE 파서(parseSSE)와 채팅 스트림(streamChat)의 와이어 형식 처리를 검증한다
+// SSE 파서(parseSSE)와 채팅·추천 에이전트 스트림(streamChat·streamAgent)의 와이어 형식 처리를 검증한다
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './client'
-import { MAX_SSE_EVENT_BYTES, parseSSE, StreamIncompleteError, streamChat } from './sse'
-import type { ChatStreamEvent, PolicySummary } from './types'
+import { MAX_SSE_EVENT_BYTES, parseSSE, StreamIncompleteError, streamAgent, streamChat } from './sse'
+import type { AgentCard, AgentMessage, AgentStreamEvent, ChatStreamEvent, PolicySummary } from './types'
 
 const encoder = new TextEncoder()
 
@@ -358,5 +358,144 @@ describe('streamChat', () => {
     })().catch((e: unknown) => e)
 
     expect((error as DOMException).name).toBe('AbortError')
+  })
+})
+
+describe('streamAgent', () => {
+  const fetchMock = vi.fn<typeof fetch>()
+
+  function sseResponse(chunks: string[]) {
+    return new Response(streamOf(chunks), {
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream; charset=utf-8' },
+    })
+  }
+
+  const card: AgentCard = {
+    policy: {
+      id: 'P1',
+      title: '청년 월세 지원',
+      category: 'HOUSING',
+      regionLabel: '서울특별시',
+      applyStart: '2026-09-01',
+      applyEnd: '2026-09-30',
+      status: 'OPEN',
+      organization: '서울특별시',
+      sourceUrl: null,
+    },
+    reason: '주거 분야이고 지금 프로필로 신청할 수 있어요.',
+  }
+  const message: AgentMessage = {
+    id: 'a1',
+    role: 'assistant',
+    content: '주거 쪽으로 1개를 골라 봤어요.\n더 볼까요?',
+    question: '주거 중에서 어떤 게 궁금하세요?',
+    options: ['월세 지원', '전세·보증금 대출'],
+    createdAt: '2026-11-22T10:00:00+09:00',
+  }
+  const chunk = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock)
+    vi.stubEnv('VITE_API_BASE', 'http://localhost/api')
+    fetchMock.mockReset()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it('content만 담아 agent/messages로 POST한다', async () => {
+    fetchMock.mockResolvedValue(sseResponse([chunk('done', { messageId: 'a1' })]))
+
+    await collect(streamAgent('s 1', '주거'))
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(String(url)).toBe('http://localhost/api/sessions/s%201/agent/messages')
+    expect(init!.method).toBe('POST')
+    expect(init!.body).toBe(JSON.stringify({ content: '주거' }))
+    expect(new Headers(init!.headers).get('Accept')).toBe('text/event-stream')
+  })
+
+  it('progress → cards → message → done 순서로 이벤트를 내보낸다', async () => {
+    fetchMock.mockResolvedValue(
+      sseResponse([
+        chunk('progress', { text: '주거 정책 찾는 중…' }),
+        ':ping\n\n',
+        chunk('cards', [card, { ...card, reason: null }]),
+        chunk('message', message),
+        chunk('done', { messageId: 'a1' }),
+      ]),
+    )
+
+    const events = await collect(streamAgent('s1', '주거'))
+
+    expect(events).toEqual<AgentStreamEvent[]>([
+      { type: 'progress', text: '주거 정책 찾는 중…' },
+      { type: 'cards', cards: [card, { ...card, reason: null }] },
+      { type: 'message', message },
+      { type: 'done', messageId: 'a1' },
+    ])
+  })
+
+  it('error 이벤트를 내보내고 스트림을 끝낸다', async () => {
+    fetchMock.mockResolvedValue(
+      sseResponse([
+        chunk('progress', { text: '찾는 중…' }),
+        chunk('error', { code: 'RAG_TIMEOUT', message: '응답이 지연되고 있습니다.' }),
+        chunk('message', message),
+      ]),
+    )
+
+    const events = await collect(streamAgent('s1', '주거'))
+
+    expect(events).toEqual<AgentStreamEvent[]>([
+      { type: 'progress', text: '찾는 중…' },
+      { type: 'error', code: 'RAG_TIMEOUT', message: '응답이 지연되고 있습니다.' },
+    ])
+  })
+
+  it('done 없이 연결이 닫히면 StreamIncompleteError를 던진다', async () => {
+    fetchMock.mockResolvedValue(sseResponse([chunk('progress', { text: '찾는 중…' })]))
+
+    const received: AgentStreamEvent[] = []
+    const error = await (async () => {
+      for await (const event of streamAgent('s1', '주거')) received.push(event)
+    })().catch((e: unknown) => e)
+
+    expect(received).toEqual([{ type: 'progress', text: '찾는 중…' }])
+    expect(error).toBeInstanceOf(StreamIncompleteError)
+  })
+
+  it('스트림 시작 전 409는 ApiError로 던진다', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ code: 'STREAM_IN_PROGRESS', message: '추천 에이전트가 답변을 만드는 중입니다.' }), {
+        status: 409,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+
+    const error = await collect(streamAgent('s1', '주거')).catch((e: unknown) => e)
+
+    expect(error).toMatchObject({ status: 409, code: 'STREAM_IN_PROGRESS' })
+  })
+
+  it.each([
+    ['progress에 text 없음', chunk('progress', {})],
+    ['cards가 배열이 아님', chunk('cards', card)],
+    ['card의 reason이 문자열이 아님', chunk('cards', [{ ...card, reason: 1 }])],
+    ['card의 policy 형태가 다름', chunk('cards', [{ ...card, policy: { id: 'P1' } }])],
+    ['message의 role이 다름', chunk('message', { ...message, role: 'system' })],
+    ['message의 options가 문자열 배열이 아님', chunk('message', { ...message, options: [1] })],
+    ['message의 question이 문자열이 아님', chunk('message', { ...message, question: 1 })],
+    ['message가 JSON이 아님', 'event: message\ndata: {broken\n\n'],
+  ])('%s이면 INVALID_STREAM_DATA를 던진다', async (_label, data) => {
+    fetchMock.mockResolvedValue(sseResponse([data]))
+
+    const error = await collect(streamAgent('s1', '주거')).catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ code: 'INVALID_STREAM_DATA' })
   })
 })
