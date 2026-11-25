@@ -316,30 +316,12 @@ describe('regions mock', () => {
 })
 
 describe('summary · guides · scraps mock', () => {
-  it('대화 전이면 요약은 안내 문구, 추천은 프로필 지역 기준이고 마감은 뺀다', async () => {
+  it('대화 전이면 요약은 안내 문구다', async () => {
     const session = await sessionsApi.createSession(newSession)
 
     const summary = await summaryApi.createSummary(session.id)
-    const recommendations = await summaryApi.listRecommendations(session.id)
 
     expect(summary.summary).toBe('아직 나눈 대화가 없습니다.')
-    expect(recommendations.length).toBeGreaterThan(0)
-    expect(recommendations.length).toBeLessThanOrEqual(10)
-    expect(recommendations.some((p) => p.status === 'CLOSED')).toBe(false)
-    expect(ids(recommendations)).not.toContain('MOCK-WELFARE-2') // 경기도
-  })
-
-  it('대화 뒤 추천은 최근 답변의 분야로 좁힌다', async () => {
-    const session = await sessionsApi.createSession(newSession)
-    const events = await collect(streamChat(session.id, chatRequest('정책 알려줘')))
-    const cards = events.find((e) => e.type === 'policies')
-    const category = cards?.type === 'policies' ? cards.policies[0].category : undefined
-
-    const recommendations = await summaryApi.listRecommendations(session.id)
-
-    expect(category).toBeTruthy()
-    expect(recommendations.length).toBeGreaterThan(0)
-    expect(recommendations.every((p) => p.category === category)).toBe(true)
   })
 
   it('가이드 PDF 링크와 만료 시각을 돌려준다', async () => {

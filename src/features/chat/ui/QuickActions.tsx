@@ -1,21 +1,18 @@
-// 빠른 실행: 대화 요약, 세션 기준 추천 정책, 신청 가이드 PDF를 입력창 위 패널에 보여 준다
+// 빠른 실행: 대화 요약, 신청 가이드 PDF를 입력창 위 패널에 보여 준다
 import { useMutation } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { ApiError } from '../../../api/client'
-import { createSummary, listRecommendations } from '../../../api/endpoints/summary'
+import { createSummary } from '../../../api/endpoints/summary'
 import type { PolicySummary } from '../../../api/types'
 import { CloseIcon } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
-import { useUiStore } from '../../../shared/ui/uiStore'
 import { useCreateGuide } from '../../guide/api/useCreateGuide'
 import { GuideMaker } from '../../guide/ui/GuideMaker'
-import { PolicyCard } from '../../policy/ui/PolicyCard'
 
-type Panel = 'summary' | 'recommendations' | 'guide'
+type Panel = 'summary' | 'guide'
 
 const PANEL_TITLE: Record<Panel, string> = {
   summary: '대화 요약',
-  recommendations: '추천 정책',
   guide: '신청 가이드 PDF',
 }
 
@@ -31,22 +28,19 @@ interface QuickActionsProps {
 }
 
 export function QuickActions({ sessionId, hasMessages, guidePolicies }: QuickActionsProps) {
-  const openPolicyDetail = useUiStore((state) => state.openPolicyDetail)
   const [panel, setPanel] = useState<Panel | null>(null)
   const titleId = useId()
   // 누를 때마다 최신 내용으로 다시 받으므로 캐시하지 않는 mutation으로 둔다
   const summary = useMutation({ mutationFn: () => createSummary(sessionId) })
-  const recommendations = useMutation({ mutationFn: () => listRecommendations(sessionId) })
   // 패널을 닫거나 바꿔도 받은 PDF 링크(10분 유효)를 다시 만들지 않게 여기서 갖는다
   const guide = useCreateGuide(sessionId)
 
   function open(next: Panel) {
     setPanel(next)
     if (next === 'summary') summary.mutate()
-    else if (next === 'recommendations') recommendations.mutate()
   }
 
-  const active = panel === 'summary' ? summary : panel === 'recommendations' ? recommendations : null
+  const active = panel === 'summary' ? summary : null
 
   return (
     <div className="space-y-2">
@@ -71,7 +65,7 @@ export function QuickActions({ sessionId, hasMessages, guidePolicies }: QuickAct
           </div>
           {panel === 'guide' && <GuideMaker policies={guidePolicies} guide={guide} />}
           {active?.isPending && (
-            <Skeleton label={active === summary ? '대화를 요약하는 중…' : '추천 정책을 불러오는 중…'} />
+            <Skeleton label="대화를 요약하는 중…" />
           )}
           {active?.isError && (
             <p role="alert" className="text-sm text-red-600">
@@ -82,19 +76,6 @@ export function QuickActions({ sessionId, hasMessages, guidePolicies }: QuickAct
           {panel === 'summary' && summary.isSuccess && (
             <p className="text-sm whitespace-pre-wrap text-slate-800">{summary.data.summary}</p>
           )}
-          {panel === 'recommendations' &&
-            recommendations.isSuccess &&
-            (recommendations.data.length === 0 ? (
-              <p className="text-sm text-slate-500">지금 추천할 정책이 없어요.</p>
-            ) : (
-              <ul className="grid gap-2">
-                {recommendations.data.map((policy) => (
-                  <li key={policy.id}>
-                    <PolicyCard policy={policy} onOpenDetail={openPolicyDetail} />
-                  </li>
-                ))}
-              </ul>
-            ))}
         </section>
       )}
       {/* 좁은 화면에서는 줄을 바꾸지 않고 가로로 스크롤한다 */}
@@ -106,14 +87,6 @@ export function QuickActions({ sessionId, hasMessages, guidePolicies }: QuickAct
           className={ACTION_CLASS}
         >
           대화 요약
-        </button>
-        <button
-          type="button"
-          onClick={() => open('recommendations')}
-          disabled={recommendations.isPending}
-          className={ACTION_CLASS}
-        >
-          추천 정책
         </button>
         <button type="button" onClick={() => open('guide')} className={ACTION_CLASS}>
           신청 가이드 PDF

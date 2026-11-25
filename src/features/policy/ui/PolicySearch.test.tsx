@@ -305,18 +305,6 @@ describe('정책 상세', () => {
     expect(within(detail).getByText('상시 모집', { exact: false })).toBeInTheDocument()
   })
 
-  it('추천 정책 패널의 카드에서도 상세를 연다', async () => {
-    const session = await createHousingSession()
-    const { user } = renderApp(`/chat/${session.id}`)
-    await user.click(await screen.findByRole('button', { name: '추천 정책' }))
-
-    const panel = await screen.findByRole('region', { name: '추천 정책' })
-    const [card] = await within(panel).findAllByRole('article')
-    await user.click(within(card).getByRole('button', { name: '상세보기' }))
-
-    expect(await screen.findByRole('dialog', { name: card.getAttribute('aria-label') ?? '' })).toBeInTheDocument()
-  })
-
   it('채팅 답변의 정책 카드에서도 상세를 연다', async () => {
     const session = await createHousingSession()
     const { user } = renderApp(`/chat/${session.id}`)

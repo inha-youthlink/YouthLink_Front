@@ -239,18 +239,6 @@ describe('채팅 화면', () => {
     expect(log.querySelector('img')).toBeNull()
   })
 
-  it('추천 정책을 누르면 세션 조건에 맞는 정책 카드를 패널에 보여 준다', async () => {
-    const { user } = await openChat()
-
-    await user.click(screen.getByRole('button', { name: '추천 정책' }))
-
-    const panel = await screen.findByRole('region', { name: '추천 정책' })
-    expect((await within(panel).findAllByRole('article')).length).toBeGreaterThan(0)
-
-    await user.click(within(panel).getByRole('button', { name: '추천 정책 닫기' }))
-    expect(screen.queryByRole('region', { name: '추천 정책' })).not.toBeInTheDocument()
-  })
-
   it('대화 요약은 메시지가 생긴 뒤에 쓸 수 있고, 요약 결과를 패널에 보여 준다', async () => {
     // 기본 mock은 600ms 늦게 답한다. MSW 3의 소켓 단위 가로채기는 Node(undici) keep-alive 연결에서 오래 붙잡힌
     // 요청을 실제 네트워크로 흘려보내는 경우가 있어(브라우저 Service Worker와는 무관) 이 테스트에서는 바로 답한다
