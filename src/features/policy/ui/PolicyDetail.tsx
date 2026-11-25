@@ -13,6 +13,7 @@ import { PolicyGuide } from '../../guide/ui/PolicyGuide'
 import { ScrapToggle } from '../../scrap/ui/ScrapToggle'
 import { usePolicy } from '../api/queries'
 import { ddayClass, policyTags } from '../model/labels'
+import { AskInChatButton } from './AskInChatButton'
 
 export function PolicyDetail() {
   const policyId = useUiStore((state) => state.detailPolicyId)
@@ -82,6 +83,8 @@ function PolicyDetailContent({ policyId, titleId, onClose }: ContentProps) {
           <PolicyBody policy={policy.data} />
           {/* 가이드는 세션 프로필·대화로 만들므로 채팅방 화면에서 연 상세에서만 보인다(계약 4.7) */}
           {sessionId && <PolicyGuide sessionId={sessionId} policyId={policy.data.id} />}
+          {/* 신청 가이드가 주 버튼이고 이쪽은 보조. 같은 이유로 채팅방에서 연 상세에서만 보인다(계약 §4.9) */}
+          {sessionId && <AskInChatButton sessionId={sessionId} policyId={policy.data.id} title={policy.data.title} />}
         </>
       )}
     </>

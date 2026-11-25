@@ -13,6 +13,7 @@ import { useMessages, useSession } from '../../features/session/api/queries'
 import { ChatHeader } from '../../features/session/ui/ChatHeader'
 import { Skeleton } from '../../shared/ui/Skeleton'
 import { showToast } from '../../shared/ui/toastStore'
+import { useUiStore } from '../../shared/ui/uiStore'
 
 // 대화 영역(MessageList)과 같은 폭·여백에 자리표시를 둔다
 const CONTENT_SKELETON_CLASS = 'mx-auto w-full max-w-3xl px-4 py-6 md:px-8'
@@ -63,6 +64,15 @@ function ChatView({ sessionId }: { sessionId: string }) {
   useEffect(() => {
     if (hasFocusInputFlag(location.state)) navigate(location.pathname, { replace: true, state: null })
   }, [location, navigate])
+  // 상세에서 "채팅에서 물어보기"를 누르면 에이전트 창을 닫는다. 포커스는 입력창이 가져간다(계약 §0)
+  useEffect(
+    () =>
+      useUiStore.subscribe((state, previous) => {
+        const talking = state.talkingPolicy
+        if (talking && talking !== previous.talkingPolicy && talking.sessionId === sessionId) setIsAgentOpen(false)
+      }),
+    [sessionId],
+  )
 
   if (isNotFound(session.error) || isNotFound(messages.error)) return <SessionNotFound />
   if (session.isPending) return <Skeleton label="대화를 불러오는 중…" className={CONTENT_SKELETON_CLASS} />
