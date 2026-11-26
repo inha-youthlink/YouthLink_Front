@@ -61,12 +61,12 @@ export const LivePolicyPanel = memo(function LivePolicyPanel({ cards, isPending,
   )
 })
 
-/** 대화로 좁힌 추천은 진한 배지로 눈에 띄게, 프로필 기준 시작 카드는 옅은 배지로 */
+/** 배경 없이 글씨만. 대화로 좁힌 추천은 브랜드색 굵은 글씨로, 프로필 기준 시작 카드는 차분한 회색으로 */
 function CaptionBadge({ cards }: { cards: AgentCard[] }) {
   const isNarrowed = cards.some((card) => card.reason !== null)
-  const tone = isNarrowed ? 'bg-brand-600 text-white shadow-sm' : 'bg-brand-100 text-brand-800'
+  const tone = isNarrowed ? 'text-brand-700' : 'text-slate-600'
   return (
-    <span className={`inline-flex rounded-full px-3 py-1 font-semibold ${tone}`}>
+    <span className={`font-semibold ${tone}`}>
       {`${cardsCaption(cards)} · ${cards.length}건`}
     </span>
   )
