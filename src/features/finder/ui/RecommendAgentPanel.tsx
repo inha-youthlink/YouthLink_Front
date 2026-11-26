@@ -1,5 +1,5 @@
 // 정책 추천 에이전트 창: 채팅 화면 오른쪽 절반(md 미만은 전체)에 열려 서버 대화를 이어 보여 주고, 창 안 오른쪽 열에 에이전트 카드를 보여 준다
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ApiError } from '../../../api/client'
 import type { AgentCard, AgentMessage } from '../../../api/types'
 import { CloseIcon } from '../../../shared/ui/icons'
@@ -8,6 +8,7 @@ import { Spinner } from '../../../shared/ui/Spinner'
 import { useUiStore } from '../../../shared/ui/uiStore'
 import { UserBubble } from '../../chat/ui/MessageList'
 import { useAgentConversation } from '../hooks/useAgentConversation'
+import { useTypewriter } from '../hooks/useTypewriter'
 import { AgentOptions } from './AgentOptions'
 import { BotBubble, BUBBLE_INDENT_CLASS } from './BotBubble'
 import { AgentCardList, LivePolicyPanel } from './LivePolicyPanel'
@@ -93,11 +94,13 @@ function AgentConversation({ agent }: { agent: ReturnType<typeof useAgentConvers
   const lastAssistantId = messages.findLast((m) => m.role === 'assistant')?.id
   const isBusy = status === 'sending' || agent.isResetting
 
-  // 보내거나 답을 받을 때마다 새 말풍선이 보이게 맨 아래로 내린다
-  useLayoutEffect(() => {
+  const scrollToBottom = useCallback(() => {
     const el = scrollRef.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [messages.length, progress, status])
+  }, [])
+
+  // 보내거나 답을 받을 때마다 새 말풍선이 보이게 맨 아래로 내린다
+  useLayoutEffect(scrollToBottom, [scrollToBottom, messages.length, progress, status])
 
   function answer(content: string) {
     if (!agent.send(content)) return
@@ -133,6 +136,8 @@ function AgentConversation({ agent }: { agent: ReturnType<typeof useAgentConvers
                   message={message}
                   // 좁은 창에서는 오른쪽 목록 대신 마지막 답 아래에 카드를 둔다
                   cards={message.id === lastAssistantId ? cards : null}
+                  animate={message.id === agent.freshReplyId}
+                  onTyped={scrollToBottom}
                   // 칩은 마지막 답이고 답을 기다리지 않을 때만
                   showOptions={message === lastMessage && status === 'idle'}
                   autoFocus={hasInteracted}
@@ -181,15 +186,47 @@ function AgentConversation({ agent }: { agent: ReturnType<typeof useAgentConvers
 interface AgentTurnProps {
   message: AgentMessage
   cards: AgentCard[] | null
+  /** 이 창에서 방금 받은 답이면 타자 효과로 보인다 */
+  animate: boolean
   showOptions: boolean
   autoFocus: boolean
   disabled: boolean
   onAnswer: (content: string) => void
   onOpenDetail: (policyId: string) => void
+  onTyped: () => void
 }
 
-/** 에이전트 답 하나: 안내 문장 말풍선과 질문 말풍선을 따로 그린다(마크다운 아님) */
-function AgentTurn({ message, cards, showOptions, autoFocus, disabled, onAnswer, onOpenDetail }: AgentTurnProps) {
+/** 에이전트 답 하나: 안내 문장 말풍선과 질문 말풍선을 따로 그린다(마크다운 아님).
+ * 방금 받은 답은 한 글자씩 보이고, 다 나온 뒤에 카드·질문·칩을 붙인다 */
+function AgentTurn({
+  message,
+  cards,
+  animate,
+  showOptions,
+  autoFocus,
+  disabled,
+  onAnswer,
+  onOpenDetail,
+  onTyped,
+}: AgentTurnProps) {
+  const typed = useTypewriter(message.content, animate)
+  const { isDone } = typed
+
+  // 다 나오면 붙는 질문·칩이 보이게 대화를 내린다
+  useEffect(() => {
+    if (isDone) onTyped()
+  }, [isDone, onTyped])
+
+  if (!isDone) {
+    return (
+      <BotBubble>
+        {/* 화면 읽기 프로그램은 한 글자씩이 아니라 문장 전체를 한 번 읽는다 */}
+        <span className="sr-only">{message.content}</span>
+        <span aria-hidden="true">{typed.shown}</span>
+      </BotBubble>
+    )
+  }
+
   return (
     <>
       <BotBubble>{message.content}</BotBubble>

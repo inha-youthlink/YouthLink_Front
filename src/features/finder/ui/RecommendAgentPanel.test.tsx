@@ -88,6 +88,10 @@ describe('정책 추천 에이전트', () => {
     // 오른쪽 목록도 찾는 중임을 보인다
     expect(within(live).getByText('맞는 정책을 찾는 중…')).toBeInTheDocument()
 
+    // 답 문장은 한 글자씩 나오고, 그동안 질문 칩은 아직 없다
+    await waitFor(() => expect(within(log).getByText(/주거 쪽으로/, { ignore: '.sr-only' })).toBeInTheDocument(), REPLY_DONE)
+    expect(within(agent).queryByRole('group')).not.toBeInTheDocument()
+
     expect(
       await within(agent).findByRole('group', { name: '주거 중에서 어떤 게 궁금하세요?' }, REPLY_DONE),
     ).toBeInTheDocument()
@@ -118,7 +122,8 @@ describe('정책 추천 에이전트', () => {
     const log = within(agent).getByRole('log', { name: '에이전트 대화' })
     expect(within(log).getByText('이사비가 필요해요')).toBeInTheDocument()
     expect(await within(log).findByText(/'이사비가 필요해요' 기준으로/, {}, REPLY_DONE)).toBeInTheDocument()
-    const group = within(agent).getByRole('group', { name: '답 고르기' })
+    // 답이 한 글자씩 다 나온 뒤에 칩이 붙는다
+    const group = await within(agent).findByRole('group', { name: '답 고르기' }, REPLY_DONE)
     expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['✏️ 직접 입력'])
   })
 

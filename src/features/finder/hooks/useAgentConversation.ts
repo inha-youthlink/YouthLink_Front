@@ -51,6 +51,8 @@ export function useAgentConversation(sessionId: string) {
   const [pending, setPending] = useState<PendingTurn | null>(null)
   const [progress, setProgress] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // 이 창에서 방금 받은 답. 화면은 이 답만 타자 효과로 보이고, 다시 열어 불러온 지난 답은 바로 보인다
+  const [freshReplyId, setFreshReplyId] = useState<string | null>(null)
   const controllerRef = useRef<AbortController | null>(null)
   const lastUserRef = useRef<AgentMessage | null>(null)
 
@@ -96,6 +98,7 @@ export function useAgentConversation(sessionId: string) {
           } else if (event.type === 'message') {
             turn = { ...turn, reply: event.message }
             setPending(turn)
+            setFreshReplyId(event.message.id)
           } else if (event.type === 'done') {
             const { reply, cards } = turn
             if (reply) {
@@ -190,6 +193,7 @@ export function useAgentConversation(sessionId: string) {
     status,
     progress,
     error,
+    freshReplyId,
     send,
     retry,
     reset: reset.mutate,
