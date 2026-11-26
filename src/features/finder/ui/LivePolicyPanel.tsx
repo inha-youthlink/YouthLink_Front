@@ -1,5 +1,5 @@
 // 추천 에이전트 창 안 오른쪽 열: 에이전트가 지금 보여 줄 카드(최대 5개)를 추천 이유와 함께 세로로 보여 주고, cards를 받을 때마다 통째로 바꾼다
-import { memo, useId } from 'react'
+import { memo } from 'react'
 import type { AgentCard } from '../../../api/types'
 import { policyDday } from '../../../shared/lib/dday'
 import { Skeleton } from '../../../shared/ui/Skeleton'
@@ -23,21 +23,18 @@ function cardsCaption(cards: AgentCard[]): string {
 // 진행 문구가 바뀔 때마다 대화가 다시 그려져도, 카드 배열이 같으면 목록을 다시 그리지 않는다
 export const LivePolicyPanel = memo(function LivePolicyPanel({ cards, isPending, isError, isSearching }: LivePolicyPanelProps) {
   const openPolicyDetail = useUiStore((state) => state.openPolicyDetail)
-  const titleId = useId()
   const isReady = !isPending && !isError
 
   return (
     // 창이 512px(@lg) 이상일 때만 대화 옆에 둔다. 더 좁으면 대화 안 카드가 대신한다
+    // 따로 제목을 두지 않고 배지("대화로 좁힌 추천 · 5건")가 제목 역할을 한다
     <aside
-      aria-labelledby={titleId}
+      aria-label="추천 정책"
       className="hidden w-68 shrink-0 flex-col border-l border-brand-100 bg-brand-50/50 @lg:flex"
     >
       <div className="border-b border-brand-100 px-3 py-3">
-        <h3 id={titleId} className="text-sm font-semibold text-slate-900">
-          지금 맞는 정책
-        </h3>
-        {/* 카드가 바뀌면 화면 읽기 프로그램에도 알린다 */}
-        <p role="status" className="mt-1.5 text-xs">
+        {/* 카드가 바뀌면 화면 읽기 프로그램에도 알린다. 불러오는 동안에도 높이를 지켜 목록이 들썩이지 않게 한다 */}
+        <p role="status" className="flex min-h-7 items-center text-sm">
           {isSearching ? (
             <span className="inline-flex items-center gap-1.5 font-medium text-brand-700">
               <Spinner />
@@ -57,7 +54,7 @@ export const LivePolicyPanel = memo(function LivePolicyPanel({ cards, isPending,
         ) : isError ? (
           <p className="text-sm text-slate-500">정책을 불러오지 못했어요.</p>
         ) : (
-          <AgentCardList cards={cards} label="지금 맞는 정책 목록" onOpenDetail={openPolicyDetail} />
+          <AgentCardList cards={cards} label="추천 정책 목록" onOpenDetail={openPolicyDetail} />
         )}
       </div>
     </aside>
@@ -69,7 +66,7 @@ function CaptionBadge({ cards }: { cards: AgentCard[] }) {
   const isNarrowed = cards.some((card) => card.reason !== null)
   const tone = isNarrowed ? 'bg-brand-600 text-white shadow-sm' : 'bg-brand-100 text-brand-800'
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-0.5 font-semibold ${tone}`}>
+    <span className={`inline-flex rounded-full px-3 py-1 font-semibold ${tone}`}>
       {`${cardsCaption(cards)} · ${cards.length}건`}
     </span>
   )

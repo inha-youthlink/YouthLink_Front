@@ -43,7 +43,7 @@ async function openAgent() {
   const input = await screen.findByRole('textbox', { name: '질문 입력' })
   await rendered.user.click(screen.getByRole('button', { name: '정책 추천 에이전트 열기' }))
   const agent = screen.getByRole('region', { name: '정책 추천 에이전트' })
-  const live = within(agent).getByRole('complementary', { name: '지금 맞는 정책' })
+  const live = within(agent).getByRole('complementary', { name: '추천 정책' })
   // 서버의 시작 상태를 받을 때까지 기다린다
   await within(agent).findByRole('group', { name: '어떤 도움이 필요하세요?' })
   return { ...rendered, input, agent, live, sessionId: session.id }
