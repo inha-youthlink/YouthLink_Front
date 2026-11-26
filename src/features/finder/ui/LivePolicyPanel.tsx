@@ -30,7 +30,7 @@ export const LivePolicyPanel = memo(function LivePolicyPanel({ cards, isPending,
     // 창이 512px(@lg) 이상일 때만 대화 옆에 둔다. 더 좁으면 대화 안 카드가 대신한다
     <aside
       aria-labelledby={titleId}
-      className="hidden w-60 shrink-0 flex-col border-l border-brand-100 bg-brand-50/50 @lg:flex"
+      className="hidden w-68 shrink-0 flex-col border-l border-brand-100 bg-brand-50/50 @lg:flex"
     >
       <div className="border-b border-brand-100 px-3 py-3">
         <h3 id={titleId} className="text-sm font-semibold text-slate-900">
@@ -96,7 +96,7 @@ export function AgentCardList({ cards, label, onOpenDetail, className = '' }: Ag
   )
 }
 
-/** 좁은 열(240px)에 맞춘 간단한 카드: 제목·분류·D-day·추천 이유·상세보기. 스크랩과 기간은 상세에서 본다 */
+/** 좁은 열(272px)에 맞춘 간단한 카드: 제목·분류·D-day·추천 이유·상세보기. 스크랩과 기간은 상세에서 본다 */
 function AgentCardItem({ card, onOpenDetail }: { card: AgentCard; onOpenDetail: (policyId: string) => void }) {
   const { policy, reason } = card
   const dday = policyDday(policy)
