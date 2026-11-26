@@ -4,6 +4,7 @@ import { ApiError } from '../../../api/client'
 import type { AgentCard, AgentMessage } from '../../../api/types'
 import { CloseIcon } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import { Spinner } from '../../../shared/ui/Spinner'
 import { useUiStore } from '../../../shared/ui/uiStore'
 import { UserBubble } from '../../chat/ui/MessageList'
 import { useAgentConversation } from '../hooks/useAgentConversation'
@@ -71,7 +72,12 @@ export function RecommendAgentPanel({ sessionId, onClose }: RecommendAgentPanelP
       </div>
       <div className="flex min-h-0 flex-1">
         <AgentConversation agent={agent} />
-        <LivePolicyPanel cards={agent.cards} isPending={agent.query.isPending} isError={agent.query.isError} />
+        <LivePolicyPanel
+          cards={agent.cards}
+          isPending={agent.query.isPending}
+          isError={agent.query.isError}
+          isSearching={agent.status === 'sending'}
+        />
       </div>
     </section>
   )
@@ -138,7 +144,16 @@ function AgentConversation({ agent }: { agent: ReturnType<typeof useAgentConvers
             )}
           </div>
           {/* 라이브 영역은 미리 두어야 첫 진행 문구도 읽힌다 */}
-          <div role="status">{status === 'sending' && <BotBubble>{progress ?? '답변을 준비하는 중…'}</BotBubble>}</div>
+          <div role="status">
+            {status === 'sending' && (
+              <BotBubble>
+                <span className="inline-flex items-center gap-2">
+                  <Spinner className="text-brand-600" />
+                  {progress ?? '답변을 준비하는 중…'}
+                </span>
+              </BotBubble>
+            )}
+          </div>
           {status === 'error' && error && (
             <div role="alert" className="space-y-2">
               {/* 서버 메시지는 텍스트로만 보여 준다 */}

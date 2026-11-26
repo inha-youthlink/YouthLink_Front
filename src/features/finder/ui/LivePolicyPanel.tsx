@@ -3,6 +3,7 @@ import { memo, useId } from 'react'
 import type { AgentCard } from '../../../api/types'
 import { policyDday } from '../../../shared/lib/dday'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import { Spinner } from '../../../shared/ui/Spinner'
 import { useUiStore } from '../../../shared/ui/uiStore'
 import { ddayClass, policyTags } from '../../policy/model/labels'
 
@@ -10,6 +11,8 @@ interface LivePolicyPanelProps {
   cards: AgentCard[]
   isPending: boolean
   isError: boolean
+  /** 에이전트가 답을 만드는 중(카드가 곧 바뀔 수 있음) */
+  isSearching: boolean
 }
 
 /** 시작 카드는 이유가 모두 null이라 에이전트가 고른 카드와 구분된다(계약 §0) */
@@ -18,7 +21,7 @@ function cardsCaption(cards: AgentCard[]): string {
 }
 
 // 진행 문구가 바뀔 때마다 대화가 다시 그려져도, 카드 배열이 같으면 목록을 다시 그리지 않는다
-export const LivePolicyPanel = memo(function LivePolicyPanel({ cards, isPending, isError }: LivePolicyPanelProps) {
+export const LivePolicyPanel = memo(function LivePolicyPanel({ cards, isPending, isError, isSearching }: LivePolicyPanelProps) {
   const openPolicyDetail = useUiStore((state) => state.openPolicyDetail)
   const titleId = useId()
   const isReady = !isPending && !isError
@@ -34,11 +37,21 @@ export const LivePolicyPanel = memo(function LivePolicyPanel({ cards, isPending,
           지금 맞는 정책
         </h3>
         {/* 카드가 바뀌면 화면 읽기 프로그램에도 알린다 */}
-        <p role="status" className="mt-0.5 text-xs text-brand-700">
-          {isReady && `${cardsCaption(cards)} · ${cards.length}건`}
+        <p role="status" className="mt-1.5 text-xs">
+          {isSearching ? (
+            <span className="inline-flex items-center gap-1.5 font-medium text-brand-700">
+              <Spinner />
+              맞는 정책을 찾는 중…
+            </span>
+          ) : (
+            isReady && <CaptionBadge cards={cards} />
+          )}
         </p>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-2.5">
+      {/* 찾는 동안 이전 카드는 흐리게 두었다가 새 카드로 바꾼다 */}
+      <div
+        className={`min-h-0 flex-1 overflow-y-auto p-2.5 transition-opacity ${isSearching ? 'opacity-50' : ''}`}
+      >
         {isPending ? (
           <Skeleton lines={3} label="정책을 불러오는 중…" />
         ) : isError ? (
@@ -50,6 +63,17 @@ export const LivePolicyPanel = memo(function LivePolicyPanel({ cards, isPending,
     </aside>
   )
 })
+
+/** 대화로 좁힌 추천은 진한 배지로 눈에 띄게, 프로필 기준 시작 카드는 옅은 배지로 */
+function CaptionBadge({ cards }: { cards: AgentCard[] }) {
+  const isNarrowed = cards.some((card) => card.reason !== null)
+  const tone = isNarrowed ? 'bg-brand-600 text-white shadow-sm' : 'bg-brand-100 text-brand-800'
+  return (
+    <span className={`inline-flex rounded-full px-2.5 py-0.5 font-semibold ${tone}`}>
+      {`${cardsCaption(cards)} · ${cards.length}건`}
+    </span>
+  )
+}
 
 interface AgentCardListProps {
   cards: AgentCard[]

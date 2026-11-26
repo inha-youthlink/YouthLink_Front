@@ -85,6 +85,8 @@ describe('정책 추천 에이전트', () => {
     expect(within(agent).queryByRole('group')).not.toBeInTheDocument()
     expect(within(agent).getByRole('button', { name: '새로 시작' })).toBeDisabled()
     expect(await within(agent).findByText('주거 정책 찾는 중…')).toBeInTheDocument()
+    // 오른쪽 목록도 찾는 중임을 보인다
+    expect(within(live).getByText('맞는 정책을 찾는 중…')).toBeInTheDocument()
 
     expect(
       await within(agent).findByRole('group', { name: '주거 중에서 어떤 게 궁금하세요?' }, REPLY_DONE),
