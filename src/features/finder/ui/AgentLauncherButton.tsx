@@ -1,4 +1,4 @@
-// 채팅 오른쪽 아래 떠 있는 알약 모양 버튼(로고 + "정책 추천 에이전트" 글씨): 누르면 정책 추천 에이전트 창을 연다
+// 채팅 오른쪽 아래 떠 있는 둥근 로고 버튼(위에 "정책 추천 에이전트" 작은 이름표): 누르면 정책 추천 에이전트 창을 연다
 import { useEffect, useRef } from 'react'
 import { AGENT_NAME } from './RecommendAgentPanel'
 
@@ -22,12 +22,17 @@ export function AgentLauncherButton({ onClick, autoFocus }: AgentLauncherButtonP
       onClick={onClick}
       // 보이는 글씨가 이름 안에 그대로 들어 있어 음성 명령("정책 추천 에이전트 누르기")으로도 찾는다
       aria-label={`${AGENT_NAME} 열기`}
-      className="absolute right-4 bottom-full z-10 mb-3 flex items-center gap-2 rounded-full bg-white py-1.5 pr-4 pl-1.5 shadow-lg ring-1 shadow-brand-300/50 ring-brand-200 transition hover:-translate-y-0.5 hover:shadow-xl hover:ring-brand-400 focus-visible:outline-2 focus-visible:outline-brand-500 md:right-8"
+      // 버튼 자체는 투명하고, 위 작은 이름표와 아래 둥근 로고를 함께 감싼다. 효과·포커스 테두리는 로고 원에 준다
+      className="group absolute right-4 bottom-full z-10 mb-3 flex flex-col items-center gap-1 outline-none md:right-8"
     >
-      <img src="/apple-touch-icon.png" alt="" className="size-10 rounded-full" />
-      {/* 하늘색에서 남색으로 넘어가는 글씨. 가장 옅은 brand-600도 흰 배경 대비 4.5:1 이상 */}
-      <span className="bg-linear-to-r from-brand-600 to-brand-900 bg-clip-text text-sm font-bold whitespace-nowrap text-transparent">
-        {AGENT_NAME}
+      {/* 하늘색에서 남색으로 넘어가는 작은 글씨. 가장 옅은 brand-600도 흰 배경 대비 4.5:1 이상 */}
+      <span className="rounded-full bg-white/90 px-2 py-0.5 shadow-sm ring-1 ring-brand-100">
+        <span className="bg-linear-to-r from-brand-600 to-brand-900 bg-clip-text text-[11px] font-bold whitespace-nowrap text-transparent">
+          {AGENT_NAME}
+        </span>
+      </span>
+      <span className="flex size-16 items-center justify-center rounded-full bg-white shadow-lg ring-1 shadow-brand-300/50 ring-brand-200 transition group-hover:-translate-y-0.5 group-hover:shadow-xl group-hover:ring-brand-400 group-focus-visible:outline-2 group-focus-visible:outline-brand-500">
+        <img src="/apple-touch-icon.png" alt="" className="size-11" />
       </span>
     </button>
   )
