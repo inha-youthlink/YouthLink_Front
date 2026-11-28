@@ -260,7 +260,8 @@ describe('정책 추천 에이전트', () => {
     expect(screen.queryByRole('region', { name: '정책 추천 에이전트' })).not.toBeInTheDocument()
     const launcher = screen.getByRole('button', { name: '정책 추천 에이전트 열기' })
     expect(launcher).toHaveFocus()
-    expect(launcher).toHaveAttribute('title', '정책 추천 에이전트')
+    // 로고 옆에 이름이 글씨로 보인다
+    expect(launcher).toHaveTextContent('정책 추천 에이전트')
 
     await user.click(launcher)
     const reopened = screen.getByRole('region', { name: '정책 추천 에이전트' })
