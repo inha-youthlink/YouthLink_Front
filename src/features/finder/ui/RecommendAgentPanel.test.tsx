@@ -69,7 +69,10 @@ describe('정책 추천 에이전트', () => {
       '✏️ 직접 입력',
     ])
     expect(within(live).getByText(/프로필에 맞춘 추천 · \d건/)).toBeInTheDocument()
-    expect(within(live).getByRole('article', { name: '강남구 청년 인턴 직무캠프' })).toBeInTheDocument()
+    // 처음 열 때는 반짝이지 않는다
+    expect(within(live).getByRole('article', { name: '강남구 청년 인턴 직무캠프' })).not.toHaveClass(
+      'motion-safe:animate-card-flash',
+    )
 
     await user.type(input, '안녕')
     expect(input).toHaveValue('안녕')
@@ -100,6 +103,8 @@ describe('정책 추천 에이전트', () => {
     expect(within(live).queryByRole('article', { name: '강남구 청년 인턴 직무캠프' })).not.toBeInTheDocument()
     const card = within(live).getByRole('article', { name: '청년 전세자금 대출 이자 지원' })
     expect(within(card).getByText(/주거 분야이고 지금 프로필로 신청할 수 있어요/)).toBeInTheDocument()
+    // 바뀐 카드는 배경이 잠깐 반짝인다
+    expect(card).toHaveClass('motion-safe:animate-card-flash')
     // 이전 질문은 말풍선으로 남고 칩은 마지막 답에만 있다
     expect(within(log).getByText('어떤 도움이 필요하세요?')).toBeInTheDocument()
     expect(within(agent).getAllByRole('group')).toHaveLength(1)

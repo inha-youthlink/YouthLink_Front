@@ -17,6 +17,16 @@
   --color-brand-700: #036597;
   --color-brand-800: #075985;
   --color-brand-900: #0c4a6e;
+
+  /* 추천 카드가 새로 바뀌었을 때 배경·테두리가 잠깐 하늘색으로 반짝였다가 원래대로 돌아온다 */
+  --animate-card-flash: card-flash 1.2s ease-out;
+  @keyframes card-flash {
+    0%,
+    20% {
+      background-color: var(--color-brand-100);
+      border-color: var(--color-brand-400);
+    }
+  }
 }
 
 @layer base {

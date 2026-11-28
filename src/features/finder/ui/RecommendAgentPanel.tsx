@@ -77,7 +77,7 @@ export function RecommendAgentPanel({ sessionId, onClose }: RecommendAgentPanelP
           cards={agent.cards}
           isPending={agent.query.isPending}
           isError={agent.query.isError}
-          isSearching={agent.status === 'sending'}
+          isSearching={agent.status === 'sending' && !agent.hasNewCards}
         />
       </div>
     </section>

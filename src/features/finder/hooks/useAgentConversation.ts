@@ -194,6 +194,8 @@ export function useAgentConversation(sessionId: string) {
     progress,
     error,
     freshReplyId,
+    /** 답을 받는 중에 새 카드가 먼저 도착했는지(그러면 목록은 더 기다리지 않는다) */
+    hasNewCards: pending?.cards != null,
     send,
     retry,
     reset: reset.mutate,
