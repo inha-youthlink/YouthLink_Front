@@ -132,4 +132,21 @@ describe('채팅에서 물어보기', () => {
     expect(screen.queryByText(/이야기 중:/)).not.toBeInTheDocument()
     expect(within(detail).getByRole('button', ASK)).toBeEnabled()
   })
+
+  it('정책 추천 에이전트의 추천 카드에서도 누를 수 있고, 누르면 에이전트를 닫고 입력창으로 보낸다', async () => {
+    const session = await newSession()
+    const { user } = renderApp(`/chat/${session.id}`)
+    await screen.findByRole('textbox', { name: '질문 입력' })
+    await user.click(screen.getByRole('button', { name: '정책 추천 에이전트 열기' }))
+    const agent = screen.getByRole('region', { name: '정책 추천 에이전트' })
+    const live = within(agent).getByRole('complementary', { name: '추천 정책' })
+    const card = await within(live).findByRole('article', { name: '강남구 청년 인턴 직무캠프' })
+
+    await user.click(within(card).getByRole('button', ASK))
+
+    await waitFor(() => expect(screen.queryByRole('region', { name: '정책 추천 에이전트' })).not.toBeInTheDocument())
+    expect(currentPolicies.get(session.id)).toBeDefined()
+    expect(screen.getByRole('textbox', { name: '질문 입력' })).toHaveFocus()
+    expect(screen.getByText('이야기 중: 강남구 청년 인턴 직무캠프')).toBeInTheDocument()
+  })
 })

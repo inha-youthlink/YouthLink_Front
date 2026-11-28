@@ -10,9 +10,17 @@ interface AskInChatButtonProps {
   sessionId: string
   policyId: string
   title: string
+  /** 추천 에이전트 카드처럼 좁은 곳에서는 "상세보기"와 같은 작은 글자 링크 모양으로 */
+  compact?: boolean
 }
 
-export function AskInChatButton({ sessionId, policyId, title }: AskInChatButtonProps) {
+const BUTTON_CLASS = {
+  normal:
+    'rounded-full border border-brand-200 px-4 py-2 text-sm font-medium text-brand-700 hover:bg-brand-50 disabled:border-slate-200 disabled:text-slate-400',
+  compact: 'text-xs text-brand-600 underline hover:text-brand-800 disabled:text-slate-400',
+}
+
+export function AskInChatButton({ sessionId, policyId, title, compact = false }: AskInChatButtonProps) {
   const startTalkingPolicy = useUiStore((state) => state.startTalkingPolicy)
   const ask = useMutation({
     mutationFn: () => setCurrentPolicy(sessionId, policyId),
@@ -21,17 +29,17 @@ export function AskInChatButton({ sessionId, policyId, title }: AskInChatButtonP
   })
 
   return (
-    <div className="mt-3">
+    <div className={compact ? '' : 'mt-3'}>
       <button
         type="button"
         onClick={() => ask.mutate()}
         disabled={ask.isPending}
-        className="rounded-full border border-brand-200 px-4 py-2 text-sm font-medium text-brand-700 hover:bg-brand-50 disabled:border-slate-200 disabled:text-slate-400"
+        className={compact ? BUTTON_CLASS.compact : BUTTON_CLASS.normal}
       >
         채팅에서 물어보기
       </button>
       {ask.isError && (
-        <p role="alert" className="mt-2 text-sm text-red-600">
+        <p role="alert" className={compact ? 'mt-1 text-xs text-red-600' : 'mt-2 text-sm text-red-600'}>
           {ask.error instanceof ApiError ? ask.error.message : ASK_FAILED}
         </p>
       )}

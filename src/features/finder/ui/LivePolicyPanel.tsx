@@ -1,11 +1,13 @@
 // 추천 에이전트 창 안 오른쪽 열: 에이전트가 지금 보여 줄 카드(최대 5개)를 추천 이유와 함께 세로로 보여 주고, cards를 받을 때마다 통째로 바꾼다
 import { memo, useState } from 'react'
+import { useParams } from 'react-router'
 import type { AgentCard } from '../../../api/types'
 import { policyDday } from '../../../shared/lib/dday'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { Spinner } from '../../../shared/ui/Spinner'
 import { useUiStore } from '../../../shared/ui/uiStore'
 import { ddayClass, policyTags } from '../../policy/model/labels'
+import { AskInChatButton } from '../../policy/ui/AskInChatButton'
 
 interface LivePolicyPanelProps {
   cards: AgentCard[]
@@ -126,8 +128,9 @@ interface AgentCardItemProps {
   highlight: boolean
 }
 
-/** 좁은 열(272px)에 맞춘 간단한 카드: 제목·분류·D-day·추천 이유·상세보기. 스크랩과 기간은 상세에서 본다 */
+/** 좁은 열(272px)에 맞춘 간단한 카드: 제목·분류·D-day·추천 이유·상세보기·채팅에서 물어보기. 스크랩과 기간은 상세에서 본다 */
 function AgentCardItem({ card, onOpenDetail, highlight }: AgentCardItemProps) {
+  const { sessionId } = useParams()
   const { policy, reason } = card
   const dday = policyDday(policy)
   return (
@@ -142,13 +145,17 @@ function AgentCardItem({ card, onOpenDetail, highlight }: AgentCardItemProps) {
       </p>
       {/* 서버 문장은 텍스트로만 보여 준다 */}
       {reason && <p className="mt-1.5 text-xs leading-relaxed break-keep text-slate-600">{reason}</p>}
-      <button
-        type="button"
-        onClick={() => onOpenDetail(policy.id)}
-        className="mt-1.5 text-xs text-brand-600 underline hover:text-brand-800"
-      >
-        상세보기
-      </button>
+      <div className="mt-1.5 flex flex-wrap items-start gap-x-3 gap-y-1">
+        <button
+          type="button"
+          onClick={() => onOpenDetail(policy.id)}
+          className="text-xs text-brand-600 underline hover:text-brand-800"
+        >
+          상세보기
+        </button>
+        {/* 에이전트 창은 채팅방 안에만 있다. 누르면 이 정책을 현재 정책으로 정하고 에이전트를 닫은 뒤 입력창으로 보낸다 */}
+        {sessionId && <AskInChatButton sessionId={sessionId} policyId={policy.id} title={policy.title} compact />}
+      </div>
     </article>
   )
 }
