@@ -50,7 +50,7 @@ export const LivePolicyPanel = memo(function LivePolicyPanel({ cards, isPending,
     // 따로 제목을 두지 않고 배지("대화로 좁힌 추천 · 5건")가 제목 역할을 한다
     <aside
       aria-label="추천 정책"
-      className="hidden w-68 shrink-0 flex-col border-l border-brand-100 bg-brand-50/50 @lg:flex"
+      className="hidden w-68 shrink-0 flex-col border-l border-brand-100 bg-slate-50/80 @lg:flex"
     >
       <div className="border-b border-brand-100 px-3 py-3">
         {/* 카드가 바뀌면 화면 읽기 프로그램에도 알린다. 불러오는 동안에도 높이를 지켜 목록이 들썩이지 않게 한다 */}
