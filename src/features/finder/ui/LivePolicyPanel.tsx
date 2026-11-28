@@ -7,7 +7,7 @@ import { Skeleton } from '../../../shared/ui/Skeleton'
 import { Spinner } from '../../../shared/ui/Spinner'
 import { useUiStore } from '../../../shared/ui/uiStore'
 import { ddayClass, policyTags } from '../../policy/model/labels'
-import { AskInChatButton } from '../../policy/ui/AskInChatButton'
+import { AskInChatButton, COMPACT_BUTTON_CLASS } from '../../policy/ui/AskInChatButton'
 
 interface LivePolicyPanelProps {
   cards: AgentCard[]
@@ -145,12 +145,9 @@ function AgentCardItem({ card, onOpenDetail, highlight }: AgentCardItemProps) {
       </p>
       {/* 서버 문장은 텍스트로만 보여 준다 */}
       {reason && <p className="mt-1.5 text-xs leading-relaxed break-keep text-slate-600">{reason}</p>}
-      <div className="mt-1.5 flex flex-wrap items-start gap-x-3 gap-y-1">
-        <button
-          type="button"
-          onClick={() => onOpenDetail(policy.id)}
-          className="text-xs text-brand-600 underline hover:text-brand-800"
-        >
+      {/* 두 버튼은 같은 알약 모양·높이로 한 줄에 둔다. 지정 실패 문구는 그 아래 줄로 내려간다 */}
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <button type="button" onClick={() => onOpenDetail(policy.id)} className={COMPACT_BUTTON_CLASS}>
           상세보기
         </button>
         {/* 에이전트 창은 채팅방 안에만 있다. 누르면 이 정책을 현재 정책으로 정하고 에이전트를 닫은 뒤 입력창으로 보낸다 */}

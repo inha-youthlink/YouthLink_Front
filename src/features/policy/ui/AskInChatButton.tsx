@@ -14,10 +14,14 @@ interface AskInChatButtonProps {
   compact?: boolean
 }
 
+/** 추천 에이전트 카드의 작은 알약 버튼. 옆의 "상세보기"도 같은 모양·높이로 맞추려고 내보낸다 */
+export const COMPACT_BUTTON_CLASS =
+  'inline-flex items-center rounded-full bg-brand-50 px-2.5 py-1 text-xs leading-none font-medium text-brand-700 ring-1 ring-brand-200 transition hover:bg-brand-100 hover:text-brand-800 disabled:bg-slate-50 disabled:text-slate-400 disabled:ring-slate-200'
+
 const BUTTON_CLASS = {
   normal:
     'rounded-full border border-brand-200 px-4 py-2 text-sm font-medium text-brand-700 hover:bg-brand-50 disabled:border-slate-200 disabled:text-slate-400',
-  compact: 'text-xs text-brand-600 underline hover:text-brand-800 disabled:text-slate-400',
+  compact: COMPACT_BUTTON_CLASS,
 }
 
 export function AskInChatButton({ sessionId, policyId, title, compact = false }: AskInChatButtonProps) {
@@ -29,7 +33,8 @@ export function AskInChatButton({ sessionId, policyId, title, compact = false }:
   })
 
   return (
-    <div className={compact ? '' : 'mt-3'}>
+    // compact는 감싼 div를 레이아웃에서 빼(contents) 버튼이 카드의 버튼 줄에 바로 놓이게 한다(높이 맞춤)
+    <div className={compact ? 'contents' : 'mt-3'}>
       <button
         type="button"
         onClick={() => ask.mutate()}
@@ -39,7 +44,7 @@ export function AskInChatButton({ sessionId, policyId, title, compact = false }:
         채팅에서 물어보기
       </button>
       {ask.isError && (
-        <p role="alert" className={compact ? 'mt-1 text-xs text-red-600' : 'mt-2 text-sm text-red-600'}>
+        <p role="alert" className={compact ? 'basis-full text-xs text-red-600' : 'mt-2 text-sm text-red-600'}>
           {ask.error instanceof ApiError ? ask.error.message : ASK_FAILED}
         </p>
       )}
